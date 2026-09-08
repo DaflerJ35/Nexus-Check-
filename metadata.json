@@ -1,0 +1,6 @@
+{
+  "name": "NexusHR & Payroll",
+  "description": "Enterprise workforce operations, multi-state payroll, tax compliance, scheduling, and check designer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

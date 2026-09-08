@@ -1,0 +1,296 @@
+import { LeavePolicyConfig, FmlaCaseRecord } from '../types';
+
+export const INITIAL_LEAVE_POLICIES: LeavePolicyConfig[] = [
+  {
+    id: 'policy-pto',
+    name: 'Standard Vacation / PTO',
+    category: 'Vacation / Personal Time',
+    isPaid: true,
+    accrualMethod: 'Per Pay Period',
+    accrualRate: 5.0, // 120 hours/year (15 days)
+    maxBalance: 160,
+    carryoverLimit: 40,
+    annualGrantHours: 0,
+    waitingPeriodDays: 90,
+    eligibility: 'All Full-Time',
+    minIncrementHours: 1,
+    approvalRequired: true,
+    documentationRequired: false,
+    allowNegativeBalance: true,
+    negativeLimitHours: 16,
+    expirationRules: 'Accruals above carryover cap lapse on Dec 31 annually.',
+  },
+  {
+    id: 'policy-sick',
+    name: 'Statutory Paid Sick Leave',
+    category: 'Sick Time',
+    isPaid: true,
+    accrualMethod: 'Per Hour Worked',
+    accrualRate: 0.0333, // 1 hour per 30 hours worked (CA/WA mandate)
+    maxBalance: 80,
+    carryoverLimit: 40,
+    annualGrantHours: 40,
+    waitingPeriodDays: 30,
+    eligibility: 'All Employees',
+    minIncrementHours: 2,
+    approvalRequired: false, // Mandatory protected sick leave notification
+    documentationRequired: false, // Protected against documentation unless >3 consecutive days
+    allowNegativeBalance: false,
+    negativeLimitHours: 0,
+    expirationRules: 'Carries over indefinitely up to 80 hours maximum active balance.',
+  },
+  {
+    id: 'policy-personal',
+    name: 'Personal Floating Days',
+    category: 'Vacation / Personal Time',
+    isPaid: true,
+    accrualMethod: 'Annual Frontload',
+    accrualRate: 0,
+    maxBalance: 16,
+    carryoverLimit: 0,
+    annualGrantHours: 16,
+    waitingPeriodDays: 30,
+    eligibility: 'All Full-Time',
+    minIncrementHours: 4,
+    approvalRequired: true,
+    documentationRequired: false,
+    allowNegativeBalance: false,
+    negativeLimitHours: 0,
+    expirationRules: 'Use-it-or-lose-it on December 31 each calendar year.',
+  },
+  {
+    id: 'policy-fmla',
+    name: 'Family and Medical Leave (FMLA / State PFML)',
+    category: 'Family or Medical Leave',
+    isPaid: false, // Unpaid federal job protection, wage replacement provided through state PFML
+    accrualMethod: 'No Accrual (Unlimited)',
+    accrualRate: 0,
+    maxBalance: 480, // 12 weeks statutory entitlement
+    carryoverLimit: 0,
+    annualGrantHours: 480,
+    waitingPeriodDays: 365, // 12 months & 1,250 hours service requirement
+    eligibility: 'All Full-Time',
+    minIncrementHours: 1,
+    approvalRequired: true,
+    documentationRequired: true,
+    allowNegativeBalance: false,
+    negativeLimitHours: 0,
+    expirationRules: '12-week rolling protected entitlement reset on 12-month lookback period.',
+  },
+  {
+    id: 'policy-bereavement',
+    name: 'Compassionate Bereavement Leave',
+    category: 'Other Leave',
+    isPaid: true,
+    accrualMethod: 'Annual Frontload',
+    accrualRate: 0,
+    maxBalance: 40,
+    carryoverLimit: 0,
+    annualGrantHours: 40,
+    waitingPeriodDays: 0,
+    eligibility: 'All Employees',
+    minIncrementHours: 8,
+    approvalRequired: true,
+    documentationRequired: false,
+    allowNegativeBalance: false,
+    negativeLimitHours: 0,
+    expirationRules: 'Granted per qualifying event as needed.',
+  },
+  {
+    id: 'policy-jury',
+    name: 'Civic Jury Duty & Witness Subpoena',
+    category: 'Other Leave',
+    isPaid: true,
+    accrualMethod: 'No Accrual (Unlimited)',
+    accrualRate: 0,
+    maxBalance: 80,
+    carryoverLimit: 0,
+    annualGrantHours: 80,
+    waitingPeriodDays: 0,
+    eligibility: 'All Employees',
+    minIncrementHours: 4,
+    approvalRequired: true,
+    documentationRequired: true,
+    allowNegativeBalance: false,
+    negativeLimitHours: 0,
+    expirationRules: 'Up to 10 working days paid with official court attendance proof.',
+  }
+];
+
+// OFFICIAL GOVERNMENT LEAVE RESOURCES
+// Strictly official U.S. DOL and official state government domains!
+export const FEDERAL_FMLA_OFFICIAL_URL = 'https://www.dol.gov/agencies/whd/fmla';
+
+export interface StateLeaveResource {
+  stateCode: string;
+  stateName: string;
+  programName: string;
+  officialUrl: string;
+  agencyName: string;
+  description: string;
+}
+
+export const OFFICIAL_STATE_LEAVE_RESOURCES: Record<string, StateLeaveResource> = {
+  WA: {
+    stateCode: 'WA',
+    stateName: 'Washington',
+    programName: 'Washington Paid Family & Medical Leave / WA Cares',
+    officialUrl: 'https://paidleave.wa.gov',
+    agencyName: 'Washington Employment Security Department',
+    description: 'Provides up to 12-16 weeks of partial wage replacement for bonding, serious health conditions, or caring for a family member.',
+  },
+  CA: {
+    stateCode: 'CA',
+    stateName: 'California',
+    programName: 'California Paid Family Leave (PFL) & State Disability Insurance (SDI)',
+    officialUrl: 'https://edd.ca.gov/disability/paid-family-leave/',
+    agencyName: 'California Employment Development Department (EDD)',
+    description: 'Provides up to 8 weeks of PFL wage replacement benefits (approx. 60-70% of wages) funded through employee SDI contributions.',
+  },
+  NY: {
+    stateCode: 'NY',
+    stateName: 'New York',
+    programName: 'New York Paid Family Leave',
+    officialUrl: 'https://paidfamilyleave.ny.gov',
+    agencyName: 'New York State Workers Compensation Board',
+    description: 'Provides eligible employees with up to 12 weeks of job-protected, paid time off to bond with a newborn or care for family.',
+  },
+  MA: {
+    stateCode: 'MA',
+    stateName: 'Massachusetts',
+    programName: 'Massachusetts Paid Family and Medical Leave (PFML)',
+    officialUrl: 'https://www.mass.gov/orgs/department-of-family-and-medical-leave',
+    agencyName: 'Massachusetts Department of Family and Medical Leave',
+    description: 'Provides up to 26 weeks of paid, job-protected leave per benefit year for qualifying medical, family, or military reasons.',
+  },
+  CO: {
+    stateCode: 'CO',
+    stateName: 'Colorado',
+    programName: 'Colorado Family and Medical Leave Insurance (FAMLI)',
+    officialUrl: 'https://famli.colorado.gov/',
+    agencyName: 'Colorado Department of Labor and Employment',
+    description: 'Ensures Colorado workers have access to paid leave during life circumstances that pull them away from work.',
+  },
+  OR: {
+    stateCode: 'OR',
+    stateName: 'Oregon',
+    programName: 'Paid Leave Oregon',
+    officialUrl: 'https://paidleave.oregon.gov/',
+    agencyName: 'Oregon Employment Department',
+    description: 'Allows Oregon employees to take up to 12 weeks of paid leave for family, medical, or safe leave events.',
+  },
+  NJ: {
+    stateCode: 'NJ',
+    stateName: 'New Jersey',
+    programName: 'New Jersey Family Leave Insurance (FLI)',
+    officialUrl: 'https://myleavebenefits.nj.gov/',
+    agencyName: 'New Jersey Department of Labor and Workforce Development',
+    description: 'Provides up to 12 consecutive weeks (or 56 days intermittently) of partial cash benefits to bond or care for family.',
+  },
+  CT: {
+    stateCode: 'CT',
+    stateName: 'Connecticut',
+    programName: 'Connecticut Paid Family and Medical Leave Authority',
+    officialUrl: 'https://ctpaidleave.org/',
+    agencyName: 'CT Paid Leave Authority',
+    description: 'Provides income replacement benefits for eligible individuals experiencing life events such as pregnancy or illness.',
+  },
+};
+
+export const INITIAL_FMLA_CASES: FmlaCaseRecord[] = [
+  {
+    id: 'FMLA-2026-001',
+    caseNumber: 'FMLA-001-MERCIER',
+    employeeId: 'EMP-4091',
+    employeeName: 'Alexandre Mercier',
+    workState: 'CA',
+    reasonCategory: 'Birth / Bonding',
+    scheduleType: 'Continuous',
+    requestedStart: '2026-11-01',
+    estimatedEnd: '2026-12-15',
+    approvedStart: '2026-11-01',
+    approvedEnd: '2026-12-15',
+    eligibilityStatus: 'Eligible (1250h / 12mo met)',
+    noticeNoticeWh381Sent: true,
+    certificationWh380Requested: true,
+    certificationReceived: true,
+    designationNoticeWh382Sent: true,
+    approvedLeaveWeeks: 6,
+    hoursUsed: 0,
+    remainingProtectedHours: 480,
+    returnToWorkDate: '2026-12-16',
+    status: 'Approved Active',
+    medicalDocsSecured: true,
+  },
+  {
+    id: 'FMLA-2026-002',
+    caseNumber: 'FMLA-002-CHEN',
+    employeeId: 'EMP-003',
+    employeeName: 'David Chen',
+    workState: 'WA',
+    reasonCategory: 'Care for Family Member',
+    scheduleType: 'Intermittent',
+    requestedStart: '2026-09-15',
+    estimatedEnd: '2026-11-15',
+    approvedStart: '2026-09-15',
+    approvedEnd: '2026-11-15',
+    eligibilityStatus: 'Eligible (1250h / 12mo met)',
+    noticeNoticeWh381Sent: true,
+    certificationWh380Requested: true,
+    certificationReceived: true,
+    designationNoticeWh382Sent: true,
+    approvedLeaveWeeks: 4,
+    hoursUsed: 32,
+    remainingProtectedHours: 448,
+    status: 'Approved Active',
+    medicalDocsSecured: true,
+  }
+];
+
+export const LEAVE_DOCUMENTS = [
+  {
+    id: 'doc-pto-policy',
+    title: 'NexusHR Corporate PTO & Attendance Policy',
+    category: 'Company Leave Policy',
+    type: 'PDF Document',
+    size: '1.2 MB',
+    updatedDate: 'Jan 15, 2026',
+    restricted: false,
+  },
+  {
+    id: 'doc-fmla-notice',
+    title: 'U.S. Department of Labor Form WH-381 (Notice of Eligibility & Rights)',
+    category: 'FMLA Information',
+    type: 'Official DOL Form',
+    size: '340 KB',
+    updatedDate: 'Mar 2026',
+    restricted: false,
+  },
+  {
+    id: 'doc-wh380-cert',
+    title: 'DOL Form WH-380-E (Medical Certification for Employee Serious Health Condition)',
+    category: 'FMLA Information',
+    type: 'Official DOL Form',
+    size: '410 KB',
+    updatedDate: 'Mar 2026',
+    restricted: true, // Medical document restricted to HR
+  },
+  {
+    id: 'doc-ca-edd-de2511',
+    title: 'California EDD Form DE 2511 (Paid Family Leave Brochure)',
+    category: 'State Leave Information',
+    type: 'State Publication',
+    size: '520 KB',
+    updatedDate: '2026',
+    restricted: false,
+  },
+  {
+    id: 'doc-wa-pfml-guide',
+    title: 'Washington Paid Leave Employee Application Checklist',
+    category: 'State Leave Information',
+    type: 'Official State Guide',
+    size: '610 KB',
+    updatedDate: '2026',
+    restricted: false,
+  }
+];

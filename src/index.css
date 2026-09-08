@@ -1,0 +1,256 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+
+  --color-on-tertiary-fixed-variant: #004e5c;
+  --color-on-primary-fixed-variant: #3f465c;
+  --color-inverse-primary: #bec6e0;
+  --color-inverse-on-surface: #eaf1ff;
+  --color-on-primary-container: #7c839b;
+  --color-primary: #000000;
+  --color-tertiary-container: #001f26;
+  --color-on-secondary-fixed-variant: #005236;
+  --color-surface-dim: #cbdbf5;
+  --color-on-primary-fixed: #131b2e;
+  --color-on-secondary: #ffffff;
+  --color-surface-container-low: #eff4ff;
+  --color-on-error-container: #93000a;
+  --color-on-surface: #0b1c30;
+  --color-surface-container-high: #dce9ff;
+  --color-secondary-container: #6cf8bb;
+  --color-on-secondary-fixed: #002113;
+  --color-secondary: #006c49;
+  --color-on-surface-variant: #45464d;
+  --color-on-error: #ffffff;
+  --color-tertiary: #000000;
+  --color-secondary-fixed: #6ffbbe;
+  --color-error-container: #ffdad6;
+  --color-on-tertiary: #ffffff;
+  --color-on-primary: #ffffff;
+  --color-on-tertiary-fixed: #001f26;
+  --color-on-tertiary-container: #0090a9;
+  --color-on-background: #0b1c30;
+  --color-on-secondary-container: #00714d;
+  --color-secondary-fixed-dim: #4edea3;
+  --color-error: #ba1a1a;
+  --color-primary-fixed: #dae2fd;
+  --color-surface-container: #e5eeff;
+  --color-outline-variant: #c6c6cd;
+  --color-surface-tint: #565e74;
+  --color-surface-container-lowest: #ffffff;
+  --color-primary-container: #131b2e;
+  --color-surface-container-highest: #d3e4fe;
+  --color-outline: #76777d;
+  --color-tertiary-fixed: #acedff;
+  --color-surface-variant: #d3e4fe;
+  --color-primary-fixed-dim: #bec6e0;
+  --color-surface: #f8f9ff;
+  --color-tertiary-fixed-dim: #4cd7f6;
+  --color-inverse-surface: #213145;
+  --color-surface-bright: #f8f9ff;
+  --color-background: #f8f9ff;
+
+  --spacing-space-2xs: 0.125rem;
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 0.75rem;
+  --spacing-space-base: 1rem;
+  --spacing-space-lg: 1.25rem;
+  --spacing-space-xl: 1.5rem;
+  --spacing-space-2xl: 2rem;
+  --spacing-space-3xl: 2.5rem;
+
+  --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+body {
+  font-family: "Inter", "Plus Jakarta Sans", sans-serif;
+  background-color: #f8f9ff;
+  color: #0b1c30;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html.dark body {
+  background-color: #080d1a;
+  color: #f1f5f9;
+}
+
+/* Dark mode token mappings for semantic surface tokens */
+html.dark {
+  --color-background: #080d1a;
+  --color-surface: #0c1424;
+  --color-surface-container-lowest: #0f182c;
+  --color-surface-container-low: #142038;
+  --color-surface-container: #1a2a47;
+  --color-surface-container-high: #213457;
+  --color-surface-container-highest: #2a416b;
+  --color-on-surface: #f1f5f9;
+  --color-on-surface-variant: #94a3b8;
+  --color-on-background: #f8fafc;
+  --color-outline: #475569;
+  --color-outline-variant: #1e293b;
+  --color-surface-dim: #070c17;
+  --color-surface-bright: #1b2942;
+  --color-surface-tint: #93c5fd;
+  color-scheme: dark;
+}
+
+/* Base dark mode enhancements for standard cards, inputs, and tables */
+html.dark .bg-white {
+  background-color: #0f182c !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-gray-50 {
+  background-color: #142038 !important;
+}
+
+html.dark .bg-slate-100,
+html.dark .bg-gray-100 {
+  background-color: #1a2a47 !important;
+}
+
+html.dark .border-slate-200,
+html.dark .border-gray-200,
+html.dark .border-slate-100,
+html.dark .border-gray-100 {
+  border-color: #1e293b !important;
+}
+
+html.dark .text-slate-900,
+html.dark .text-gray-900 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-800,
+html.dark .text-gray-800 {
+  color: #e2e8f0 !important;
+}
+
+html.dark .text-slate-700,
+html.dark .text-gray-700 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-600,
+html.dark .text-gray-600 {
+  color: #94a3b8 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-gray-500 {
+  color: #64748b !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color-scheme: dark;
+}
+
+
+/* Typography Helpers matching template tokens */
+.font-title-md { font-family: "Hanken Grotesk", "Inter", sans-serif; font-weight: 600; }
+.font-headline-md { font-family: "Hanken Grotesk", "Plus Jakarta Sans", sans-serif; font-weight: 600; }
+.font-body-sm { font-family: "Geist", "Inter", sans-serif; font-weight: 400; }
+.font-display-lg { font-family: "Hanken Grotesk", "Plus Jakarta Sans", sans-serif; font-weight: 700; }
+.font-label-sm { font-family: "Inter", sans-serif; font-weight: 600; }
+.font-body-lg { font-family: "Geist", "Inter", sans-serif; font-weight: 400; }
+.font-label-md { font-family: "Inter", sans-serif; font-weight: 600; }
+.font-data-mono { font-family: "JetBrains Mono", monospace; font-weight: 500; }
+.font-body-md { font-family: "Geist", "Inter", sans-serif; font-weight: 400; }
+.font-headline-lg { font-family: "Hanken Grotesk", "Plus Jakarta Sans", sans-serif; font-weight: 700; }
+.font-title-sm { font-family: "Hanken Grotesk", "Inter", sans-serif; font-weight: 600; }
+.font-headline-sm { font-family: "Hanken Grotesk", "Plus Jakarta Sans", sans-serif; font-weight: 600; }
+.font-micr-spec { font-family: "JetBrains Mono", monospace; letter-spacing: 0.22em; font-weight: 400; }
+.font-label-caps { font-family: "JetBrains Mono", monospace; letter-spacing: 0.12em; font-weight: 600; font-size: 9px; line-height: 12px; }
+.font-data-mono-md { font-family: "JetBrains Mono", monospace; font-size: 12px; line-height: 16px; letter-spacing: 0.02em; font-weight: 500; }
+.font-data-mono-lg { font-family: "JetBrains Mono", monospace; font-size: 18px; line-height: 24px; letter-spacing: 0.05em; font-weight: 600; }
+
+.text-micr-spec { font-size: 14px; line-height: 18px; letter-spacing: 0.22em; }
+.text-label-caps { font-size: 9px; line-height: 12px; letter-spacing: 0.12em; }
+.text-data-mono-md { font-size: 12px; line-height: 16px; letter-spacing: 0.02em; }
+.text-data-mono-lg { font-size: 18px; line-height: 24px; letter-spacing: 0.05em; }
+.text-title-md { font-size: 16px; line-height: 22px; letter-spacing: -0.01em; }
+.text-headline-md { font-size: 22px; line-height: 28px; letter-spacing: -0.015em; }
+.text-body-sm { font-size: 11px; line-height: 16px; letter-spacing: 0.01em; }
+.text-display-lg { font-size: 36px; line-height: 44px; letter-spacing: -0.03em; }
+.text-label-sm { font-size: 11px; line-height: 14px; letter-spacing: 0.035em; }
+.text-body-lg { font-size: 15px; line-height: 22px; letter-spacing: -0.005em; }
+.text-label-md { font-size: 12px; line-height: 16px; letter-spacing: 0.025em; }
+.text-data-mono { font-size: 13px; line-height: 18px; letter-spacing: -0.01em; }
+.text-body-md { font-size: 13px; line-height: 18px; letter-spacing: 0em; }
+.text-headline-lg { font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
+.text-title-sm { font-size: 15px; line-height: 20px; letter-spacing: -0.01em; }
+.text-headline-sm { font-size: 18px; line-height: 24px; letter-spacing: -0.01em; }
+
+/* CheqPrecision Spacing aliases */
+.p-unit-1 { padding: 0.125rem; }
+.p-unit-2 { padding: 0.25rem; }
+.p-unit-3 { padding: 0.75rem; }
+.p-unit-4 { padding: 1rem; }
+.px-unit-1 { padding-left: 0.125rem; padding-right: 0.125rem; }
+.px-unit-2 { padding-left: 0.25rem; padding-right: 0.25rem; }
+.px-unit-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-unit-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-unit-1 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.py-unit-2 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-unit-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.py-unit-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.gap-unit-1 { gap: 0.125rem; }
+.gap-unit-2 { gap: 0.25rem; }
+.gap-unit-3 { gap: 0.75rem; }
+.gap-unit-4 { gap: 1rem; }
+.gap-unit-6 { gap: 1.5rem; }
+.space-y-unit-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.125rem; }
+.space-y-unit-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
+.space-y-unit-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+.space-y-unit-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+.space-y-unit-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.5rem; }
+.px-grid-gutter { padding-left: 1rem; padding-right: 1rem; }
+.px-canvas-padding { padding-left: 1.5rem; padding-right: 1.5rem; }
+.rounded-DEFAULT { border-radius: 0.25rem; }
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Material symbols */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  vertical-align: middle;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-check-canvas, #printable-check-canvas * {
+    visibility: visible;
+  }
+  #printable-check-canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
+
+
