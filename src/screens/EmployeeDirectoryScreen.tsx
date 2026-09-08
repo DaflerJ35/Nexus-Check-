@@ -3,6 +3,8 @@ import { Employee } from '../types';
 import { Avatar } from '../components/Avatar';
 import { StatusBadge } from '../components/StatusBadge';
 import { EmptyState } from '../components/EmptyState';
+import { useTheme } from '../context/ThemeContext';
+import { hasPermission, MANAGER_DIRECT_REPORT_IDS } from '../utils/rbac';
 
 interface EmployeeDirectoryScreenProps {
   employees: Employee[];
@@ -19,6 +21,26 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
   onDeleteEmployee,
   onNavigateToPayroll,
 }) => {
+  const { activeRole } = useTheme();
+
+  // Scoped employees based on RBAC role (Managers see their 11 direct reports only)
+  const scopedEmployees = useMemo(() => {
+    if (activeRole === 'Manager') {
+      const team = employees.filter(e => MANAGER_DIRECT_REPORT_IDS.includes(e.id));
+      return team.length > 0 ? team : employees.slice(0, 11);
+    }
+    return employees;
+  }, [employees, activeRole]);
+
+  // Fine-grained permission checks
+  const canViewComp = hasPermission(activeRole, 'view_compensation') || (activeRole === 'Manager' && hasPermission(activeRole, 'view_team_compensation'));
+  const canEditComp = hasPermission(activeRole, 'edit_compensation');
+  const canAddEmp = hasPermission(activeRole, 'hire_employees');
+  const canEditEmp = hasPermission(activeRole, 'edit_employees');
+  const canDeleteEmp = hasPermission(activeRole, 'terminate_employees');
+  const canViewBanking = hasPermission(activeRole, 'manage_direct_deposit') || activeRole === 'Owner / Admin';
+  const canViewTax = hasPermission(activeRole, 'submit_tax_filings') || activeRole === 'Owner / Admin' || activeRole === 'HR Admin';
+
   const [searchTerm, setSearchTerm] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -54,12 +76,12 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
   });
 
   const departments = useMemo(() => {
-    const deps = new Set(employees.map(e => e.department));
+    const deps = new Set(scopedEmployees.map(e => e.department));
     return ['All', ...Array.from(deps)];
-  }, [employees]);
+  }, [scopedEmployees]);
 
   const filteredEmployees = useMemo(() => {
-    return employees.filter(emp => {
+    return scopedEmployees.filter(emp => {
       const matchesSearch = 
         emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         emp.role.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -72,7 +94,7 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
 
       return matchesSearch && matchesDept && matchesStatus;
     });
-  }, [employees, searchTerm, departmentFilter, statusFilter]);
+  }, [scopedEmployees, searchTerm, departmentFilter, statusFilter]);
 
   const handleOpenAdd = () => {
     setEditingEmployee(null);
@@ -218,7 +240,7 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
         </div>
 
         <div className="flex items-center gap-space-sm">
-          {onNavigateToPayroll && (
+          {onNavigateToPayroll && (activeRole === 'Owner / Admin' || activeRole === 'Payroll Admin') && (
             <button
               onClick={onNavigateToPayroll}
               className="flex items-center gap-space-xs px-space-md py-2.5 bg-surface-container-high hover:bg-surface-container-highest text-on-surface rounded-xl font-title-sm text-title-sm transition-all cursor-pointer"
@@ -228,29 +250,62 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
             </button>
           )}
 
-          <button
-            onClick={handleOpenAdd}
-            className="flex items-center gap-space-xs px-space-lg py-2.5 bg-secondary text-on-secondary hover:bg-secondary-container hover:text-on-secondary-container rounded-xl font-title-sm text-title-sm shadow-sm transition-all cursor-pointer active:scale-95"
-          >
-            <span className="material-symbols-outlined text-[20px]">person_add</span>
-            <span className="font-semibold">+ Add New Employee</span>
-          </button>
+          {canAddEmp && (
+            <button
+              onClick={handleOpenAdd}
+              className="flex items-center gap-space-xs px-space-lg py-2.5 bg-secondary text-on-secondary hover:bg-secondary-container hover:text-on-secondary-container rounded-xl font-title-sm text-title-sm shadow-sm transition-all cursor-pointer active:scale-95"
+            >
+              <span className="material-symbols-outlined text-[20px]">person_add</span>
+              <span className="font-semibold">+ Add New Employee</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Manager Scope Enforced Notice */}
+      {activeRole === 'Manager' && (
+        <div className="bg-secondary/10 border border-secondary/20 rounded-2xl p-space-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-secondary/20 flex items-center justify-center text-secondary shrink-0">
+              <span className="material-symbols-outlined text-[20px]">groups</span>
+            </div>
+            <div>
+              <div className="text-xs font-bold text-on-surface flex items-center gap-2">
+                <span>Team Scope Enforced: Sarah Jenkins (11 Direct Reports)</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] bg-secondary text-on-secondary font-mono">
+                  Least-Privilege Active
+                </span>
+              </div>
+              <p className="text-[11px] text-on-surface-variant mt-0.5">
+                Restricted from company-wide directory (142 employees). Scoped strictly to your assigned team members.
+                {!canViewComp ? ' Compensation figures are masked per company policy.' : ' Compensation visibility enabled via owner modifier.'}
+              </p>
+            </div>
+          </div>
+          {!canViewComp && (
+            <span className="shrink-0 text-[11px] font-mono text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-lg flex items-center gap-1 border border-surface-container">
+              <span className="material-symbols-outlined text-[14px]">lock</span>
+              <span>Comp Masked</span>
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Metrics Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-space-md">
         <div className="bg-surface-container-lowest border border-surface-container-low p-space-md rounded-2xl shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="font-label-sm text-label-sm text-on-surface-variant uppercase">Total Headcount</span>
+            <span className="font-label-sm text-label-sm text-on-surface-variant uppercase">
+              {activeRole === 'Manager' ? 'Assigned Team' : 'Total Headcount'}
+            </span>
             <span className="material-symbols-outlined text-secondary text-[20px]">groups</span>
           </div>
           <div className="font-headline-md text-headline-md font-bold text-on-surface mt-1">
-            {employees.length}
+            {scopedEmployees.length}
           </div>
           <div className="font-body-sm text-body-sm text-secondary flex items-center gap-1 mt-1">
             <span className="material-symbols-outlined text-[14px]">check</span>
-            <span>{activeCount} active in payroll</span>
+            <span>{scopedEmployees.filter(e => e.status === 'Active').length} active in workforce</span>
           </div>
         </div>
 
@@ -260,10 +315,14 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
             <span className="material-symbols-outlined text-secondary text-[20px]">attach_money</span>
           </div>
           <div className="font-headline-md text-headline-md font-bold text-on-surface mt-1">
-            ${totalPayrollEstimate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {canViewComp ? (
+              `$${(scopedEmployees.reduce((sum, e) => sum + (e.type === 'Salary' ? (e.salaryAnnual || 0) / 26 : (e.hourlyRate || 0) * 80), 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            ) : (
+              <span className="text-on-surface-variant text-lg font-mono font-normal">Restricted</span>
+            )}
           </div>
           <div className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-            Avg ${(totalPayrollEstimate / (employees.length || 1)).toFixed(0)} / employee
+            {canViewComp ? `Avg $${(scopedEmployees.reduce((sum, e) => sum + (e.type === 'Salary' ? (e.salaryAnnual || 0) / 26 : (e.hourlyRate || 0) * 80), 0) / (scopedEmployees.length || 1)).toFixed(0)} / employee` : 'Hidden by Owner Policy'}
           </div>
         </div>
 
@@ -273,7 +332,7 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
             <span className="material-symbols-outlined text-secondary text-[20px]">account_balance</span>
           </div>
           <div className="font-headline-md text-headline-md font-bold text-on-surface mt-1">
-            {Math.round((employees.filter(e => e.paymentMethod === 'Direct Deposit').length / (employees.length || 1)) * 100)}%
+            {Math.round((scopedEmployees.filter(e => e.paymentMethod === 'Direct Deposit').length / (scopedEmployees.length || 1)) * 100)}%
           </div>
           <div className="font-body-sm text-body-sm text-on-surface-variant mt-1">
             Automated bank settlement
@@ -286,7 +345,7 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
             <span className="material-symbols-outlined text-secondary text-[20px]">map</span>
           </div>
           <div className="font-headline-md text-headline-md font-bold text-on-surface mt-1">
-            {new Set(employees.map(e => e.withholdingState || 'CA')).size} Jurisdictions
+            {new Set(scopedEmployees.map(e => e.withholdingState || 'CA')).size} Jurisdictions
           </div>
           <div className="font-body-sm text-body-sm text-on-surface-variant mt-1">
             Multi-state compliant
@@ -441,16 +500,26 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
 
                     {/* Compensation */}
                     <td className="py-3 px-4">
-                      <div className="font-semibold font-mono text-on-surface text-sm">
-                        {emp.type === 'Salary' ? (
-                          `$${(emp.salaryAnnual || 0).toLocaleString()}/yr`
-                        ) : (
-                          `$${(emp.hourlyRate || 0).toFixed(2)}/hr`
-                        )}
-                      </div>
-                      <div className="text-[11px] text-on-surface-variant">
-                        {emp.type === 'Salary' ? 'Salaried (Semi-Monthly)' : 'Hourly (Timesheet)'}
-                      </div>
+                      {canViewComp ? (
+                        <>
+                          <div className="font-semibold font-mono text-on-surface text-sm">
+                            {emp.type === 'Salary' ? (
+                              `$${(emp.salaryAnnual || 0).toLocaleString()}/yr`
+                            ) : (
+                              `$${(emp.hourlyRate || 0).toFixed(2)}/hr`
+                            )}
+                          </div>
+                          <div className="text-[11px] text-on-surface-variant">
+                            {emp.type === 'Salary' ? 'Salaried (Semi-Monthly)' : 'Hourly (Timesheet)'}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-on-surface-variant text-xs font-mono" title="Masked by Least-Privilege Owner Policy">
+                          <span className="material-symbols-outlined text-[14px]">lock</span>
+                          <span className="font-medium">$••••••</span>
+                          <span className="text-[10px] bg-surface-container px-1.5 py-0.5 rounded text-on-surface-variant font-normal">Masked</span>
+                        </div>
+                      )}
                     </td>
 
                     {/* Status */}
@@ -466,9 +535,13 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
                         </span>
                         <span>{emp.paymentMethod}</span>
                       </div>
-                      {emp.accountLast4 && (
+                      {canViewBanking && emp.accountLast4 ? (
                         <div className="text-[10px] text-on-surface-variant font-mono">
                           •••• {emp.accountLast4} ({emp.bankName || 'Bank'})
+                        </div>
+                      ) : (
+                        <div className="text-[10px] text-on-surface-variant/70 font-mono">
+                          •••••••• (Vault Encrypted)
                         </div>
                       )}
                     </td>
@@ -479,24 +552,28 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
                         <button
                           onClick={() => handleOpenEdit(emp)}
                           className="px-2.5 py-1 bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-medium rounded-lg transition-colors cursor-pointer flex items-center gap-1"
-                          title="Edit employee details"
+                          title={canEditEmp ? "Edit employee details" : "Inspect profile"}
                         >
-                          <span className="material-symbols-outlined text-[14px]">edit</span>
-                          <span>Edit</span>
+                          <span className="material-symbols-outlined text-[14px]">
+                            {canEditEmp ? 'edit' : 'visibility'}
+                          </span>
+                          <span>{canEditEmp ? 'Edit' : 'View'}</span>
                         </button>
-                        <button
-                          onClick={() => {
-                            if (window.confirm(`Are you sure you want to remove ${emp.name} from the active directory?`)) {
-                              onDeleteEmployee(emp.id);
-                              setNotification(`${emp.name} has been removed from directory.`);
-                              setTimeout(() => setNotification(null), 3000);
-                            }
-                          }}
-                          className="p-1 text-on-surface-variant hover:text-error hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                          title="Remove employee"
-                        >
-                          <span className="material-symbols-outlined text-[16px]">delete</span>
-                        </button>
+                        {canDeleteEmp && (
+                          <button
+                            onClick={() => {
+                              if (window.confirm(`Are you sure you want to remove ${emp.name} from the active directory?`)) {
+                                onDeleteEmployee(emp.id);
+                                setNotification(`${emp.name} has been removed from directory.`);
+                                setTimeout(() => setNotification(null), 3000);
+                              }
+                            }}
+                            className="p-1 text-on-surface-variant hover:text-error hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                            title="Remove employee"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">delete</span>
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -549,7 +626,14 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
                       Compensation:
                     </span>
                     <span className="font-mono font-bold text-on-surface">
-                      {emp.type === 'Salary' ? `$${(emp.salaryAnnual || 0).toLocaleString()}/yr` : `$${(emp.hourlyRate || 0).toFixed(2)}/hr`}
+                      {canViewComp ? (
+                        emp.type === 'Salary' ? `$${(emp.salaryAnnual || 0).toLocaleString()}/yr` : `$${(emp.hourlyRate || 0).toFixed(2)}/hr`
+                      ) : (
+                        <span className="text-on-surface-variant font-normal flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[13px]">lock</span>
+                          $•••••• (Masked)
+                        </span>
+                      )}
                     </span>
                   </div>
 
@@ -621,11 +705,11 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
             </div>
 
             {/* Step / Section Tabs */}
-            <div className="flex border-b border-surface-container-low px-space-lg bg-surface-container-lowest text-xs font-semibold">
+            <div className="flex border-b border-surface-container-low px-space-lg bg-surface-container-lowest text-xs font-semibold overflow-x-auto">
               <button
                 type="button"
                 onClick={() => setActiveTab('profile')}
-                className={`py-3 px-4 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
+                className={`py-3 px-4 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
                   activeTab === 'profile'
                     ? 'border-secondary text-secondary'
                     : 'border-transparent text-on-surface-variant hover:text-on-surface'
@@ -635,44 +719,50 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
                 <span>Personal & Role</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('compensation')}
-                className={`py-3 px-4 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'compensation'
-                    ? 'border-secondary text-secondary'
-                    : 'border-transparent text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px]">attach_money</span>
-                <span>Wage & Compensation</span>
-              </button>
+              {canViewComp && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('compensation')}
+                  className={`py-3 px-4 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                    activeTab === 'compensation'
+                      ? 'border-secondary text-secondary'
+                      : 'border-transparent text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">attach_money</span>
+                  <span>Wage & Compensation</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('tax')}
-                className={`py-3 px-4 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'tax'
-                    ? 'border-secondary text-secondary'
-                    : 'border-transparent text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px]">receipt_long</span>
-                <span>Tax & W-4 Withholding</span>
-              </button>
+              {canViewTax && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('tax')}
+                  className={`py-3 px-4 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                    activeTab === 'tax'
+                      ? 'border-secondary text-secondary'
+                      : 'border-transparent text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">receipt_long</span>
+                  <span>Tax & W-4 Withholding</span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('banking')}
-                className={`py-3 px-4 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'banking'
-                    ? 'border-secondary text-secondary'
-                    : 'border-transparent text-on-surface-variant hover:text-on-surface'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[16px]">account_balance</span>
-                <span>Payment & Direct Deposit</span>
-              </button>
+              {canViewBanking && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('banking')}
+                  className={`py-3 px-4 border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
+                    activeTab === 'banking'
+                      ? 'border-secondary text-secondary'
+                      : 'border-transparent text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">account_balance</span>
+                  <span>Payment & Direct Deposit</span>
+                </button>
+              )}
             </div>
 
             {/* Form Content */}
@@ -1057,12 +1147,20 @@ export const EmployeeDirectoryScreen: React.FC<EmployeeDirectoryScreenProps> = (
                     Cancel
                   </button>
 
-                  <button
-                    type="submit"
-                    className="px-5 py-2 bg-secondary hover:bg-secondary-container text-on-secondary hover:text-on-secondary-container rounded-xl font-title-sm text-title-sm shadow-sm transition-all cursor-pointer font-semibold"
-                  >
-                    {editingEmployee ? 'Save Changes' : 'Confirm & Add Employee'}
-                  </button>
+                  {(!editingEmployee || canEditEmp) && (
+                    <button
+                      type="submit"
+                      className="px-5 py-2 bg-secondary hover:bg-secondary-container text-on-secondary hover:text-on-secondary-container rounded-xl font-title-sm text-title-sm shadow-sm transition-all cursor-pointer font-semibold"
+                    >
+                      {editingEmployee ? 'Save Changes' : 'Confirm & Add Employee'}
+                    </button>
+                  )}
+                  {editingEmployee && !canEditEmp && (
+                    <span className="text-xs text-on-surface-variant font-mono bg-surface-container px-3 py-1.5 rounded-lg flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">lock</span>
+                      Read-Only Mode
+                    </span>
+                  )}
                 </div>
               </div>
             </form>

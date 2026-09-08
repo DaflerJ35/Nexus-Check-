@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Employee, TimecardEntry, TimePunchRecord } from '../types';
+import { Avatar } from '../components/Avatar';
 
 interface TimeClockScreenProps {
   employees: Employee[];
@@ -640,10 +641,10 @@ export const TimeClockScreen: React.FC<TimeClockScreenProps> = ({
             {/* Current Associate Profile & Digital Clock */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-surface border border-surface-container">
               <div className="flex items-center gap-3">
-                <img
-                  src={currentEmp.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                  alt={currentEmp.name}
-                  className="w-14 h-14 rounded-2xl object-cover ring-2 ring-surface-container-highest"
+                <Avatar
+                  src={currentEmp.avatar}
+                  name={currentEmp.name}
+                  size="xl"
                 />
                 <div>
                   <div className="flex items-center gap-2">
@@ -1003,10 +1004,10 @@ export const TimeClockScreen: React.FC<TimeClockScreenProps> = ({
                     <tr key={emp.id} className="hover:bg-surface transition-colors">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={emp.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                            alt={emp.name}
-                            className="w-8 h-8 rounded-full object-cover"
+                          <Avatar
+                            src={emp.avatar}
+                            name={emp.name}
+                            size="sm"
                           />
                           <div>
                             <div className="font-bold text-on-surface text-sm">{emp.name}</div>

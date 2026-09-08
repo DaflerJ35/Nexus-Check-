@@ -19,6 +19,7 @@ export type ScreenKey =
   | 'employee-portal'
   | 'audit-logs'
   | 'payroll-reports'
+  | 'users-roles'
   | 'printer-setup';
 
 export interface PayRun {

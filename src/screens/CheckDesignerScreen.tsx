@@ -18,6 +18,7 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
   const [activeTab, setActiveTab] = useState<SubTab>('preview');
   const [currentSheetIndex, setCurrentSheetIndex] = useState<number>(0);
   const [scaleMode, setScaleMode] = useState<'fit' | '100'>('fit');
+  const [layoutMode, setLayoutMode] = useState<'split' | 'full'>('full');
   const [isDisbursed, setIsDisbursed] = useState<boolean>(false);
   const [showBatchModal, setShowBatchModal] = useState<boolean>(false);
   const [showTestPrintModal, setShowTestPrintModal] = useState<boolean>(false);
@@ -98,202 +99,160 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4 pb-20 select-none">
+    <div className="w-full space-y-space-md pb-16 select-none">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-5 right-5 z-50 bg-[#0c1220] text-white px-4 py-3 rounded-lg shadow-xl border border-emerald-500/50 flex items-center gap-3 animate-fade-in text-sm font-medium">
-          <span className="material-symbols-outlined text-[#00e5a3] text-[20px]">check_circle</span>
+        <div className="fixed top-5 right-5 z-50 bg-on-surface text-surface-container-lowest px-4 py-3 rounded-xl shadow-xl border border-secondary/40 flex items-center gap-3 animate-fadeIn text-sm font-medium">
+          <span className="material-symbols-outlined text-secondary text-[20px]">check_circle</span>
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* TOP BAR / NAVIGATION HEADER */}
-      <header className="flex items-center justify-between py-2 border-b border-slate-200">
+      <header className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container">
         <div className="flex items-center gap-3">
-          {/* Logo icon: Dark rounded square with cyan lines */}
-          <div className="w-9 h-9 rounded-xl bg-[#09111e] flex flex-col items-center justify-center gap-1 border border-cyan-900/50 shadow-sm shrink-0">
-            <span className="w-5 h-1 bg-cyan-400 rounded-full"></span>
-            <span className="w-5 h-1 bg-cyan-400 rounded-full"></span>
-            <span className="w-3.5 h-1 bg-cyan-400 rounded-full self-start ml-2"></span>
+          <div className="w-9 h-9 rounded-xl bg-surface-container-high flex flex-col items-center justify-center gap-1 border border-surface-container shadow-xs shrink-0">
+            <span className="w-5 h-1 bg-secondary rounded-full"></span>
+            <span className="w-5 h-1 bg-secondary rounded-full"></span>
+            <span className="w-3.5 h-1 bg-secondary rounded-full self-start ml-2"></span>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-bold text-slate-900 text-base tracking-tight">CheqPrecision</span>
-            <div className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 px-2 py-1 rounded border border-slate-200 text-xs font-medium text-slate-800 transition-colors cursor-pointer">
-              <span className="material-symbols-outlined text-[15px] text-slate-600">account_balance</span>
+            <span className="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">Check Designer & MICR Studio</span>
+            <div className="flex items-center gap-1.5 bg-surface-container-low px-2 py-1 rounded-lg border border-surface-container text-xs font-medium text-on-surface">
+              <span className="material-symbols-outlined text-[15px] text-on-surface-variant">account_balance</span>
               <span className="font-mono">Payroll #8841</span>
-              <span className="material-symbols-outlined text-[13px] text-slate-500">unfold_more</span>
             </div>
-            <span className="text-slate-500 text-xs font-medium">
-              / {activeTab === 'preview' ? 'Print Preview' : activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
+            <span className="text-on-surface-variant text-xs font-medium hidden sm:inline">
+              • ANSI X9.27-2024 Production Ready
             </span>
           </div>
         </div>
 
-        {/* User profile avatar */}
-        <div className="w-8 h-8 rounded-full bg-black flex items-center justify-center text-white shadow-xs shrink-0 cursor-pointer">
-          <span className="material-symbols-outlined text-[20px]">person</span>
+        {/* Header Tabs */}
+        <div className="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl border border-surface-container">
+          <button
+            type="button"
+            onClick={() => setActiveTab('preview')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
+              activeTab === 'preview'
+                ? 'bg-surface-container-lowest text-on-surface shadow-xs font-bold'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[16px]">verified</span>
+            <span>Print Preview</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('designer')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
+              activeTab === 'designer'
+                ? 'bg-surface-container-lowest text-on-surface shadow-xs font-bold'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[16px]">design_services</span>
+            <span>Layout Designer</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('calibrate')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
+              activeTab === 'calibrate'
+                ? 'bg-surface-container-lowest text-on-surface shadow-xs font-bold'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[16px]">tune</span>
+            <span>Calibration</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('assets')}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
+              activeTab === 'assets'
+                ? 'bg-surface-container-lowest text-on-surface shadow-xs font-bold'
+                : 'text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            <span className="material-symbols-outlined text-[16px]">inventory_2</span>
+            <span>Assets & Stock</span>
+          </button>
         </div>
       </header>
 
-      {/* SUB-VIEW 1: PRINT PREVIEW (Matches images exactly) */}
+      {/* SUB-VIEW 1: PRINT PREVIEW */}
       {activeTab === 'preview' && (
-        <div className="space-y-4">
-          {/* CARD 1: PRINT VERIFICATION & PHYSICAL CHECK OUTPUT AUDIT */}
-          <div className="bg-[#0c1220] text-white rounded-xl p-5 border border-slate-800 shadow-md">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[#00e5a3] text-[18px]">verified</span>
-                <span className="font-mono text-[#00e5a3] tracking-widest text-[10px] font-bold">
-                  PRINT VERIFICATION & PHYSICAL CHECK OUTPUT AUDIT
-                </span>
-              </div>
-              <span className="bg-[#032e22] text-[#00e5a3] font-mono text-[10px] px-2.5 py-0.5 rounded font-bold tracking-wider border border-[#00e5a3]/30">
-                {isDisbursed ? 'DISBURSED' : 'PRE-FLIGHT STAGED'}
-              </span>
-            </div>
-
-            <h2 className="text-[22px] font-bold tracking-tight text-white mt-1">
-              Precision Payroll Run — Cycle #24
-            </h2>
-            <div className="text-sm text-slate-400 mt-1 flex items-center gap-2 font-sans">
-              <span>18 Checks</span>
-              <span className="text-slate-600 font-bold">|</span>
-              <span className="font-mono font-bold text-white text-[18px]">$74,210.50</span>
-            </div>
-          </div>
-
-          {/* CARD 2: FEDERAL RESERVE BANK COMPLIANCE CHECK */}
-          <div className="bg-[#eef5fc] border border-[#d6e4f4] rounded-xl overflow-hidden shadow-2xs">
-            <div className="p-3.5 flex items-center justify-between border-b border-[#d6e4f4]/80 bg-[#e7f0fa]">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#10b981] animate-pulse"></span>
-                <span className="font-bold text-[14.5px] text-[#0b1c30]">
-                  Federal Reserve Bank Compliance Check
-                </span>
-              </div>
-              <div className="flex flex-col items-center justify-center bg-[#d8e8f8] text-[#004e5c] px-3 py-1 rounded border border-[#b8d5f0] font-mono">
-                <span className="text-xs font-bold leading-tight">5 / 5</span>
-                <span className="text-[9px] uppercase font-sans font-bold tracking-wider">PASSED</span>
-              </div>
-            </div>
-
-            {/* 2-Column Grid of Metrics */}
-            <div className="grid grid-cols-2 divide-x divide-[#d6e4f4] bg-[#f2f7fc]">
-              {/* Row 1, Col 1: MICR CONTRAST */}
-              <div className="p-3.5 border-b border-[#d6e4f4]">
-                <div className="text-[9.5px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
-                  MICR CONTRAST
-                </div>
-                <div className="text-[20px] font-mono font-bold text-slate-900 mt-0.5">
-                  94%
-                </div>
-                <div className="flex items-center gap-1 text-[11px] text-[#00714d] mt-1 font-medium">
-                  <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                  <span>Target &gt; 85%</span>
-                </div>
-              </div>
-
-              {/* Row 1, Col 2: MARGIN BAND */}
-              <div className="p-3.5 border-b border-[#d6e4f4]">
-                <div className="text-[9.5px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
-                  MARGIN BAND
-                </div>
-                <div className="text-[20px] font-mono font-bold text-slate-900 mt-0.5">
-                  0.28"
-                </div>
-                <div className="flex items-center gap-1 text-[11px] text-[#00714d] mt-1 font-medium">
-                  <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                  <span>Min 0.25"</span>
-                </div>
-              </div>
-
-              {/* Row 2, Col 1: MAGNETIC SIGNAL */}
-              <div className="p-3.5 border-b border-[#d6e4f4]">
-                <div className="text-[9.5px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
-                  MAGNETIC SIGNAL
-                </div>
-                <div className="text-[20px] font-mono font-bold text-slate-900 mt-0.5">
-                  108 mV
-                </div>
-                <div className="flex items-center gap-1 text-[11px] text-[#00714d] mt-1 font-medium">
-                  <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                  <span>ANSI Valid</span>
-                </div>
-              </div>
-
-              {/* Row 2, Col 2: CHARACTER TILT */}
-              <div className="p-3.5 border-b border-[#d6e4f4]">
-                <div className="text-[9.5px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
-                  CHARACTER TILT
-                </div>
-                <div className="text-[20px] font-mono font-bold text-slate-900 mt-0.5">
-                  0.2°
-                </div>
-                <div className="flex items-center gap-1 text-[11px] text-[#00714d] mt-1 font-medium">
-                  <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                  <span>Max ±1.5°</span>
-                </div>
-              </div>
-
-              {/* Row 3, Col 1: PAPER SECURITY */}
-              <div className="p-3.5">
-                <div className="text-[9.5px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
-                  PAPER SECURITY
-                </div>
-                <div className="text-[20px] font-mono font-bold text-slate-900 mt-0.5">
-                  24# MOCR
-                </div>
-                <div className="flex items-center gap-1 text-[11px] text-[#00714d] mt-1 font-medium">
-                  <span className="material-symbols-outlined text-[14px]">check_circle</span>
-                  <span>Chemical Void OK</span>
-                </div>
-              </div>
-
-              {/* Row 3, Col 2: Blank cell for perfect balanced grid */}
-              <div className="p-3.5 flex items-center justify-between text-xs text-slate-400">
-                <span className="text-[10px] font-mono">SPEC: ANSI X9.27-2024</span>
-                <span className="text-[#00714d] text-[11px] font-semibold flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[14px]">verified</span> Pre-Audited
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* CONTROLLER TOOLBAR: FIT SCREEN / TRUE SCALE & SHEET PAGING */}
-          <div className="flex items-center justify-between text-xs py-1">
+        <div className={layoutMode === 'full' ? 'space-y-space-lg w-full' : 'grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start'}>
+          {/* Main Column: Check Specimen & Sheet Controller */}
+          <div className={layoutMode === 'full' ? 'w-full space-y-space-md' : 'xl:col-span-8 space-y-space-md'}>
+            {/* CONTROLLER TOOLBAR: FIT SCREEN / TRUE SCALE & SHEET PAGING & FULL SIZE TOGGLE */}
+          <div className="flex flex-wrap items-center justify-between text-xs py-1 gap-2">
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setScaleMode('fit')}
-                className={`font-mono text-[10px] font-bold px-2 py-0.5 rounded cursor-pointer transition-all ${
-                  scaleMode === 'fit'
-                    ? 'bg-black text-white'
-                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
-                }`}
-              >
-                FIT SCREEN
-              </button>
-              <button
-                type="button"
-                onClick={() => setScaleMode('100')}
-                className={`font-mono text-[10px] tracking-wider font-semibold cursor-pointer px-2 py-0.5 rounded transition-all ${
-                  scaleMode === '100'
-                    ? 'bg-black text-white'
-                    : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                100% TRUE SCALE
-              </button>
+              <div className="flex items-center gap-1 border border-surface-container rounded-lg p-0.5 bg-surface-container-low">
+                <button
+                  type="button"
+                  onClick={() => setScaleMode('fit')}
+                  className={`font-mono text-[10px] font-bold px-2.5 py-1 rounded cursor-pointer transition-all ${
+                    scaleMode === 'fit'
+                      ? 'bg-secondary text-on-secondary shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  FIT SCREEN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScaleMode('100')}
+                  className={`font-mono text-[10px] tracking-wider font-semibold cursor-pointer px-2.5 py-1 rounded transition-all ${
+                    scaleMode === '100'
+                      ? 'bg-secondary text-on-secondary shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  100% TRUE SCALE
+                </button>
+              </div>
+
+              {/* Application Width & Layout Mode Toggle */}
+              <div className="flex items-center gap-1 border border-surface-container rounded-lg p-0.5 bg-surface-container-low">
+                <button
+                  type="button"
+                  onClick={() => setLayoutMode('full')}
+                  className={`flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded cursor-pointer transition-all ${
+                    layoutMode === 'full'
+                      ? 'bg-surface-container-lowest text-on-surface font-bold shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                  title="Expand check specimen to full application width"
+                >
+                  <span className="material-symbols-outlined text-[15px]">fullscreen</span>
+                  <span>Full Size</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLayoutMode('split')}
+                  className={`flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded cursor-pointer transition-all ${
+                    layoutMode === 'split'
+                      ? 'bg-surface-container-lowest text-on-surface font-bold shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface'
+                  }`}
+                  title="Side-by-side with printer settings"
+                >
+                  <span className="material-symbols-outlined text-[15px]">vertical_split</span>
+                  <span>Split View</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 font-mono text-[11px] text-slate-700">
-              <span className="tracking-wider uppercase">SHEET {record.sheetNumber} OF {CHECK_CYCLE_DATA.length}</span>
+            <div className="flex items-center gap-2 font-mono text-[11px] text-on-surface-variant bg-surface-container-low px-2 py-1 rounded-lg border border-surface-container">
+              <span className="tracking-wider uppercase font-semibold">SHEET {record.sheetNumber} OF {CHECK_CYCLE_DATA.length}</span>
               <button
                 type="button"
                 onClick={handlePrevSheet}
                 disabled={currentSheetIndex === 0}
-                className="w-6 h-6 border border-slate-300 rounded flex items-center justify-center hover:bg-slate-100 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed bg-white"
+                className="w-6 h-6 border border-surface-container rounded flex items-center justify-center hover:bg-surface-container cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed bg-surface-container-lowest text-on-surface"
                 title="Previous Sheet"
               >
                 <span className="material-symbols-outlined text-[15px]">chevron_left</span>
@@ -302,7 +261,7 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
                 type="button"
                 onClick={handleNextSheet}
                 disabled={currentSheetIndex === CHECK_CYCLE_DATA.length - 1}
-                className="w-6 h-6 border border-slate-300 rounded flex items-center justify-center hover:bg-slate-100 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed bg-white"
+                className="w-6 h-6 border border-surface-container rounded flex items-center justify-center hover:bg-surface-container cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed bg-surface-container-lowest text-on-surface"
                 title="Next Sheet"
               >
                 <span className="material-symbols-outlined text-[15px]">chevron_right</span>
@@ -399,7 +358,7 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
 
               {/* Microprint security line */}
               <div className="relative z-10 text-[6.5px] font-mono tracking-tighter text-slate-400 overflow-hidden whitespace-nowrap mt-1">
-                PACIFICPRECISIONPAYROLLSECURITYVERIFICATIONAUTHORIZEDSIGNATURESREQUIREDTOVALIDATETHISINSTRUMENT•SECURITYPAPERWATERMARKVALID•ANSIX9COMPLIANT•
+                APEXGLOBALTECHNOLOGIESPAYROLLSECURITYVERIFICATIONAUTHORIZEDSIGNATURESREQUIREDTOVALIDATETHISINSTRUMENT•SECURITYPAPERWATERMARKVALID•ANSIX9COMPLIANT•
               </div>
 
               {/* Bank & Signatures Row */}
@@ -579,58 +538,166 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
               </div>
 
               {/* Direct Deposit Backup Allocation Card */}
-              <div className="bg-[#eaf3fc] border border-[#cbe1f7] p-3 rounded-lg flex items-center justify-between">
+              <div className="bg-slate-50/80 border border-slate-200 p-3 rounded-lg flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded bg-white border border-[#bad5f2] flex items-center justify-center text-slate-700 shrink-0">
-                    <svg className="w-5 h-5 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                      <rect x="2" y="3" width="6" height="6" rx="1" />
-                      <rect x="16" y="3" width="6" height="6" rx="1" />
-                      <rect x="9" y="15" width="6" height="6" rx="1" />
-                      <path d="M5 9v3a2 2 0 0 0 2 2h5m7-5v3a2 2 0 0 1-2 2h-5m0 0v1" />
-                    </svg>
+                  <div className="w-8 h-8 rounded bg-white border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 shadow-xs">
+                    <span className="material-symbols-outlined text-[18px] text-secondary">account_balance</span>
                   </div>
                   <div>
                     <div className="font-bold text-[11px] text-slate-900">
                       Direct Deposit Backup Allocation
                     </div>
-                    <div className="text-[10px] text-slate-600">
+                    <div className="text-[10px] text-slate-500">
                       Direct ACH Routing {record.bankTransit} • Wells Fargo primary account x-{record.accountLast4} verified
                     </div>
                   </div>
                 </div>
 
                 <div className="font-mono text-right text-[11.5px] font-bold text-slate-900">
-                  <div>$0.00 Live ACH /</div>
-                  <div>${record.netPay.toLocaleString('en-US', { minimumFractionDigits: 2 })} Paper Stock</div>
+                  <div className="text-slate-500 text-[10px] font-normal">$0.00 Live ACH /</div>
+                  <div className="text-secondary font-bold">${record.netPay.toLocaleString('en-US', { minimumFractionDigits: 2 })} Paper Stock</div>
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          {/* HARDWARE PRINTING OUTPUT CONFIGURATION CARD */}
-          <div className="bg-[#eff5fd] border border-[#d2e2f3] rounded-xl p-4 space-y-3 shadow-2xs">
+        {/* Audit, Compliance & Hardware Output Panel */}
+        <div className={layoutMode === 'full' ? 'grid grid-cols-1 lg:grid-cols-2 gap-space-lg w-full pt-2' : 'xl:col-span-4 space-y-space-md'}>
+          {/* CARD 1: RUN AUDIT & BATCH STATUS */}
+          <div className="bg-surface-container-lowest text-on-surface rounded-2xl p-space-lg border border-surface-container shadow-xs space-y-space-xs">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-slate-800 text-[20px]">print</span>
-                <h4 className="font-bold text-[14px] text-slate-900">Desktop Printer & Hardware Output</h4>
+                <span className="material-symbols-outlined text-secondary text-[18px]">verified</span>
+                <span className="font-mono text-secondary tracking-widest text-[10px] font-bold">
+                  PRINT VERIFICATION & AUDIT
+                </span>
+              </div>
+              <span className="bg-secondary/10 text-secondary font-mono text-[10px] px-2.5 py-0.5 rounded-full font-bold tracking-wider border border-secondary/20">
+                {isDisbursed ? 'DISBURSED' : 'PRE-FLIGHT STAGED'}
+              </span>
+            </div>
+
+            <h2 className="text-title-lg font-bold tracking-tight text-on-surface">
+              Precision Payroll Run — Cycle #24
+            </h2>
+            <div className="text-xs text-on-surface-variant flex items-center gap-2 font-sans">
+              <span>18 Physical Checks</span>
+              <span className="text-on-surface-variant/40 font-bold">•</span>
+              <span className="font-mono font-bold text-on-surface text-sm">$74,210.50 Net Batch</span>
+            </div>
+          </div>
+
+          {/* CARD 2: FEDERAL RESERVE BANK COMPLIANCE CHECK */}
+          <div className="bg-surface-container-lowest border border-surface-container rounded-2xl overflow-hidden shadow-xs">
+            <div className="p-space-md flex items-center justify-between border-b border-surface-container bg-surface-container-low/60">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span className="font-bold text-sm text-on-surface">
+                  Federal Reserve Bank Compliance Check
+                </span>
+              </div>
+              <div className="flex flex-col items-center justify-center bg-surface-container text-secondary px-3 py-1 rounded-lg border border-surface-container font-mono">
+                <span className="text-xs font-bold leading-tight">5 / 5</span>
+                <span className="text-[9px] uppercase font-sans font-bold tracking-wider">PASSED</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 divide-x divide-y divide-surface-container bg-surface-container-lowest">
+              {/* MICR CONTRAST */}
+              <div className="p-3.5">
+                <div className="text-[9.5px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold">
+                  MICR CONTRAST
+                </div>
+                <div className="text-[18px] font-mono font-bold text-on-surface mt-0.5">94%</div>
+                <div className="flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 mt-1 font-medium">
+                  <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                  <span>Target &gt; 85%</span>
+                </div>
+              </div>
+
+              {/* MARGIN BAND */}
+              <div className="p-3.5">
+                <div className="text-[9.5px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold">
+                  MARGIN BAND
+                </div>
+                <div className="text-[18px] font-mono font-bold text-on-surface mt-0.5">0.28"</div>
+                <div className="flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 mt-1 font-medium">
+                  <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                  <span>Min 0.25"</span>
+                </div>
+              </div>
+
+              {/* MAGNETIC SIGNAL */}
+              <div className="p-3.5">
+                <div className="text-[9.5px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold">
+                  MAGNETIC SIGNAL
+                </div>
+                <div className="text-[18px] font-mono font-bold text-on-surface mt-0.5">108 mV</div>
+                <div className="flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 mt-1 font-medium">
+                  <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                  <span>ANSI Valid</span>
+                </div>
+              </div>
+
+              {/* CHARACTER TILT */}
+              <div className="p-3.5">
+                <div className="text-[9.5px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold">
+                  CHARACTER TILT
+                </div>
+                <div className="text-[18px] font-mono font-bold text-on-surface mt-0.5">0.2°</div>
+                <div className="flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 mt-1 font-medium">
+                  <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                  <span>Max ±1.5°</span>
+                </div>
+              </div>
+
+              {/* PAPER SECURITY */}
+              <div className="p-3.5">
+                <div className="text-[9.5px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold">
+                  PAPER SECURITY
+                </div>
+                <div className="text-[18px] font-mono font-bold text-on-surface mt-0.5">24# MOCR</div>
+                <div className="flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 mt-1 font-medium">
+                  <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                  <span>Chemical Void OK</span>
+                </div>
+              </div>
+
+              {/* Specs info */}
+              <div className="p-3.5 flex flex-col justify-between text-xs text-on-surface-variant">
+                <span className="text-[10px] font-mono">SPEC: ANSI X9.27-2024</span>
+                <span className="text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold flex items-center gap-1 mt-1">
+                  <span className="material-symbols-outlined text-[14px]">verified</span> Pre-Audited
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* CARD 3: HARDWARE PRINTING OUTPUT CONFIGURATION CARD */}
+          <div className="bg-surface-container-lowest border border-surface-container rounded-2xl p-space-lg space-y-space-md shadow-xs">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-on-surface text-[20px]">print</span>
+                <h4 className="font-bold text-sm text-on-surface">Desktop Printer & Hardware Output</h4>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveTab('calibrate')}
-                className="flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:text-blue-900 cursor-pointer bg-white px-2 py-1 rounded border border-[#bdd6f5]"
+                className="flex items-center gap-1 text-xs font-semibold text-secondary hover:text-on-surface cursor-pointer bg-surface-container px-2.5 py-1 rounded-lg border border-surface-container transition-colors"
               >
                 <span className="material-symbols-outlined text-[14px]">tune</span>
-                <span>Calibration Wizard</span>
+                <span>Calibration</span>
               </button>
             </div>
 
-            <div className="bg-white rounded-lg p-3 border border-[#d2e2f3] space-y-3">
+            <div className="bg-surface-container-low/60 rounded-xl p-space-md border border-surface-container space-y-space-sm">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[9px] font-mono uppercase tracking-wider text-slate-500 font-semibold">
-                    TARGET WINDOWS PRINTER DRIVER
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold">
+                    TARGET PRINTER DRIVER
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400">
+                  <span className="text-[10px] font-mono text-on-surface-variant">
                     {activePrinter.defaultDpi} DPI • {activePrinter.supportsDuplex ? 'Duplex' : 'Simplex'}
                   </span>
                 </div>
@@ -642,7 +709,7 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
                     const p = INSTALLED_PRINTERS.find(item => item.id === newId);
                     if (p && p.trays.length > 0) setSelectedTray(p.trays[0]);
                   }}
-                  className="w-full mt-1 bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold text-slate-900 cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full mt-1.5 bg-surface-container-lowest border border-surface-container rounded-lg px-2.5 py-2 text-xs font-semibold text-on-surface cursor-pointer focus:outline-none focus:border-secondary"
                 >
                   {INSTALLED_PRINTERS.map(p => (
                     <option key={p.id} value={p.id}>
@@ -651,80 +718,80 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
                   ))}
                 </select>
 
-                <div className="flex items-center justify-between mt-1.5 text-[11px] font-mono">
-                  <div className="text-[#006c49] font-semibold flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]"></span>
+                <div className="flex items-center justify-between mt-2 text-xs font-mono">
+                  <div className="text-secondary font-semibold flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                     <select
                       value={selectedTray}
                       onChange={(e) => setSelectedTray(e.target.value)}
-                      className="bg-transparent border-0 text-[#006c49] font-semibold cursor-pointer p-0 text-[11px]"
+                      className="bg-transparent border-0 text-secondary font-semibold cursor-pointer p-0 text-xs"
                     >
                       {activePrinter.trays.map(t => (
                         <option key={t} value={t}>{t}</option>
                       ))}
                     </select>
                   </div>
-                  <span className="text-slate-500 text-[10px]">
+                  <span className="text-on-surface-variant text-[11px]">
                     Printable: {printableWidthMm} × {printableHeightMm} mm
                   </span>
                 </div>
               </div>
 
               {/* Hardware Non-Printable Margins Readout */}
-              <div className="border-t border-slate-100 pt-2 text-xs">
-                <div className="text-[9px] font-mono uppercase tracking-wider text-slate-500 font-semibold flex items-center justify-between">
-                  <span>HARDWARE NON-PRINTABLE MARGINS</span>
-                  <span className="text-slate-400">Top / Right / Bottom / Left</span>
+              <div className="border-t border-surface-container pt-2 text-xs">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold flex items-center justify-between">
+                  <span>HARDWARE MARGINS</span>
+                  <span className="text-on-surface-variant">Top / Right / Bottom / Left</span>
                 </div>
-                <div className="grid grid-cols-4 gap-1.5 mt-1 text-center font-mono text-[11px]">
-                  <div className="bg-slate-50 border border-slate-200 rounded py-0.5">
-                    <span className="text-[9px] text-slate-400 block font-sans">Top</span>
-                    <span className="font-bold text-slate-800">{topMarginMm} mm</span>
+                <div className="grid grid-cols-4 gap-1.5 mt-1.5 text-center font-mono text-xs">
+                  <div className="bg-surface-container-lowest border border-surface-container rounded-lg py-1">
+                    <span className="text-[10px] text-on-surface-variant block font-sans">Top</span>
+                    <span className="font-bold text-on-surface">{topMarginMm} mm</span>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded py-0.5">
-                    <span className="text-[9px] text-slate-400 block font-sans">Right</span>
-                    <span className="font-bold text-slate-800">{rightMarginMm} mm</span>
+                  <div className="bg-surface-container-lowest border border-surface-container rounded-lg py-1">
+                    <span className="text-[10px] text-on-surface-variant block font-sans">Right</span>
+                    <span className="font-bold text-on-surface">{rightMarginMm} mm</span>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded py-0.5">
-                    <span className="text-[9px] text-slate-400 block font-sans">Bottom</span>
-                    <span className="font-bold text-slate-800">{bottomMarginMm} mm</span>
+                  <div className="bg-surface-container-lowest border border-surface-container rounded-lg py-1">
+                    <span className="text-[10px] text-on-surface-variant block font-sans">Bottom</span>
+                    <span className="font-bold text-on-surface">{bottomMarginMm} mm</span>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded py-0.5">
-                    <span className="text-[9px] text-slate-400 block font-sans">Left</span>
-                    <span className="font-bold text-slate-800">{leftMarginMm} mm</span>
+                  <div className="bg-surface-container-lowest border border-surface-container rounded-lg py-1">
+                    <span className="text-[10px] text-on-surface-variant block font-sans">Left</span>
+                    <span className="font-bold text-on-surface">{leftMarginMm} mm</span>
                   </div>
                 </div>
               </div>
 
-              <div className="border-t border-slate-100 pt-2 flex items-center justify-between">
+              <div className="border-t border-surface-container pt-2 flex items-center justify-between">
                 <div>
-                  <div className="text-[9px] font-mono uppercase tracking-wider text-slate-500 font-semibold flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[13px] text-slate-400">water_drop</span>
-                    <span>TONER / INK & DENSITY</span>
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[13px] text-on-surface-variant">water_drop</span>
+                    <span>TONER DENSITY</span>
                   </div>
-                  <div className="text-[12px] font-bold text-slate-900 mt-0.5">
-                    ANSI X9.27 MICR (Pure K Toner)
+                  <div className="text-xs font-bold text-on-surface mt-0.5">
+                    ANSI X9.27 MICR (Pure K)
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-[9px] font-mono uppercase tracking-wider text-slate-500 font-semibold flex items-center gap-1 justify-end">
-                    <span className="material-symbols-outlined text-[13px] text-slate-400">aspect_ratio</span>
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-on-surface-variant font-semibold flex items-center gap-1 justify-end">
+                    <span className="material-symbols-outlined text-[13px] text-on-surface-variant">aspect_ratio</span>
                     <span>PRINT SCALING</span>
                   </div>
-                  <div className="text-[12px] font-bold text-slate-900 mt-0.5">
-                    Actual Size 100% (No Scaling)
+                  <div className="text-xs font-bold text-on-surface mt-0.5">
+                    Actual Size 100%
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Three Action Buttons matching screenshot */}
+            {/* Three Harmonious Action Buttons */}
             <div className="space-y-2 pt-1">
               <button
                 type="button"
                 id="btn-print-single-test-check"
                 onClick={handlePrintTest}
-                className="w-full bg-[#dbe9fa] hover:bg-[#cbdef7] text-[#0b1c30] font-semibold text-xs py-2.5 rounded-lg flex items-center justify-center gap-2 border border-[#bdd6f5] cursor-pointer transition-colors active:scale-[0.99]"
+                className="w-full bg-surface-container hover:bg-surface-container-high text-on-surface font-title-sm text-xs py-2.5 rounded-xl flex items-center justify-center gap-2 border border-surface-container cursor-pointer transition-colors active:scale-[0.99]"
               >
                 <span className="material-symbols-outlined text-[17px]">print</span>
                 <span>Print Single Test Check ({activePrinter.manufacturer})</span>
@@ -734,7 +801,7 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
                 type="button"
                 id="btn-generate-batch-print-pdf"
                 onClick={handleGenerateBatchPdf}
-                className="w-full bg-black hover:bg-slate-900 text-white font-bold text-xs py-2.5 rounded-lg flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-colors active:scale-[0.99]"
+                className="w-full bg-secondary text-on-secondary hover:bg-secondary-container hover:text-on-secondary-container font-title-sm text-xs py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-xs cursor-pointer transition-colors active:scale-[0.99]"
               >
                 <span className="material-symbols-outlined text-[17px]">picture_as_pdf</span>
                 <span>Generate Batch Print PDF</span>
@@ -745,8 +812,10 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
                 id="btn-lock-mark-disbursed"
                 onClick={handleDisburseRun}
                 className={`w-full ${
-                  isDisbursed ? 'bg-slate-600' : 'bg-[#00875a] hover:bg-[#00714d]'
-                } text-white font-bold text-xs py-2.5 rounded-lg flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-colors active:scale-[0.99]`}
+                  isDisbursed
+                    ? 'bg-surface-container text-on-surface-variant'
+                    : 'bg-surface-container-highest hover:bg-surface-container text-on-surface border border-surface-container font-semibold'
+                } font-title-sm text-xs py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-xs cursor-pointer transition-colors active:scale-[0.99]`}
               >
                 <span className="material-symbols-outlined text-[17px]">lock</span>
                 <span>{isDisbursed ? 'Run Locked & Disbursed' : 'Lock & Mark Run as Disbursed'}</span>
@@ -754,6 +823,7 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
             </div>
           </div>
         </div>
+      </div>
       )}
 
       {/* SUB-VIEW 2: DESIGNER TAB */}
@@ -958,10 +1028,10 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
             {/* Visual Calibration Sheet Preview + Sliders */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left Column: Visual Calibration Canvas (8.5 x 11 aspect) */}
-              <div className="lg:col-span-6 bg-slate-900 rounded-xl p-4 flex flex-col items-center shadow-inner">
-                <div className="w-full flex items-center justify-between text-xs text-slate-400 mb-2 font-mono">
+              <div className="lg:col-span-6 bg-surface-container-low border border-surface-container rounded-xl p-4 flex flex-col items-center shadow-xs">
+                <div className="w-full flex items-center justify-between text-xs text-on-surface-variant mb-2 font-mono">
                   <span>Visual Alignment Sheet Preview</span>
-                  <span className="text-emerald-400 font-semibold">Live Offset: X: {hOffset > 0 ? `+${hOffset}` : hOffset}mm, Y: {vOffset > 0 ? `+${vOffset}` : vOffset}mm</span>
+                  <span className="text-secondary font-semibold">Live Offset: X: {hOffset > 0 ? `+${hOffset}` : hOffset}mm, Y: {vOffset > 0 ? `+${vOffset}` : vOffset}mm</span>
                 </div>
 
                 {/* Scaled 8.5 x 11 Sheet (215.9mm x 279.4mm -> ratio 1 : 1.294) */}
@@ -1295,59 +1365,6 @@ export const CheckDesignerScreen: React.FC<CheckDesignerScreenProps> = ({ initia
           </div>
         </div>
       )}
-
-      {/* FIXED BOTTOM NAVIGATION DOCK */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200 shadow-lg px-4 py-2">
-        <div className="max-w-md mx-auto flex items-center justify-around">
-          {/* DESIGNER TAB */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('designer')}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-md transition-colors cursor-pointer ${
-              activeTab === 'designer' ? 'text-black font-bold' : 'text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[20px]">design_services</span>
-            <span className="font-mono text-[9.5px] uppercase tracking-wider">DESIGNER</span>
-          </button>
-
-          {/* CALIBRATE TAB */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('calibrate')}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-md transition-colors cursor-pointer ${
-              activeTab === 'calibrate' ? 'text-black font-bold' : 'text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[20px]">tune</span>
-            <span className="font-mono text-[9.5px] uppercase tracking-wider">CALIBRATE</span>
-          </button>
-
-          {/* ASSETS TAB */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('assets')}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-md transition-colors cursor-pointer ${
-              activeTab === 'assets' ? 'text-black font-bold' : 'text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[20px]">inventory_2</span>
-            <span className="font-mono text-[9.5px] uppercase tracking-wider">ASSETS</span>
-          </button>
-
-          {/* PREVIEW TAB (Active by default!) */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('preview')}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-md transition-colors cursor-pointer ${
-              activeTab === 'preview' ? 'text-black font-bold border-b-2 border-black pb-0.5' : 'text-slate-500 hover:text-slate-900'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[20px]">verified</span>
-            <span className="font-mono text-[9.5px] uppercase tracking-wider">PREVIEW</span>
-          </button>
-        </div>
-      </nav>
 
       {/* MODAL 1: PRINT TEST CHECK CONFIRMATION */}
       {showTestPrintModal && (

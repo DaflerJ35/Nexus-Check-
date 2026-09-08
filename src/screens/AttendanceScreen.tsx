@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Employee, AttendanceSummary, AbsenceReport } from '../types';
+import { Avatar } from '../components/Avatar';
+import { useTheme } from '../context/ThemeContext';
+import { MANAGER_DIRECT_REPORT_IDS } from '../utils/rbac';
 
 interface AttendanceScreenProps {
   employees: Employee[];
@@ -16,6 +19,33 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
   onReportAbsence,
   onUpdateAbsenceStatus,
 }) => {
+  const { activeRole } = useTheme();
+
+  // Scoped datasets for Manager role
+  const scopedEmployees = useMemo(() => {
+    if (activeRole === 'Manager') {
+      const team = employees.filter(e => MANAGER_DIRECT_REPORT_IDS.includes(e.id));
+      return team.length > 0 ? team : employees.slice(0, 11);
+    }
+    return employees;
+  }, [employees, activeRole]);
+
+  const scopedSummaries = useMemo(() => {
+    if (activeRole === 'Manager') {
+      const teamIds = scopedEmployees.map(e => e.id);
+      return attendanceSummaries.filter(s => teamIds.includes(s.employeeId));
+    }
+    return attendanceSummaries;
+  }, [attendanceSummaries, scopedEmployees, activeRole]);
+
+  const scopedAbsences = useMemo(() => {
+    if (activeRole === 'Manager') {
+      const teamIds = scopedEmployees.map(e => e.id);
+      return absenceReports.filter(r => teamIds.includes(r.employeeId));
+    }
+    return absenceReports;
+  }, [absenceReports, scopedEmployees, activeRole]);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -23,7 +53,7 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
   const [showReportModal, setShowReportModal] = useState(false);
 
   // New Absence Form State
-  const [selectedEmpId, setSelectedEmpId] = useState(employees[0]?.id || '');
+  const [selectedEmpId, setSelectedEmpId] = useState(scopedEmployees[0]?.id || '');
   const [absenceDate, setAbsenceDate] = useState(new Date().toISOString().split('T')[0]);
   const [absenceType, setAbsenceType] = useState<AbsenceReport['type']>('Illness / Sick');
   const [absenceImpact, setAbsenceImpact] = useState<AbsenceReport['impact']>('Full Shift');
@@ -32,7 +62,7 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
   const [contactNumber, setContactNumber] = useState('');
   const [coverageNeeded, setCoverageNeeded] = useState(true);
 
-  const selectedEmp = employees.find(e => e.id === selectedEmpId) || employees[0];
+  const selectedEmp = scopedEmployees.find(e => e.id === selectedEmpId) || scopedEmployees[0];
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +89,7 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
     setActiveTab('absences');
   };
 
-  const filteredSummaries = attendanceSummaries.filter(item => {
+  const filteredSummaries = scopedSummaries.filter(item => {
     const matchesSearch = item.employeeName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.role.toLowerCase().includes(searchQuery.toLowerCase());
@@ -68,13 +98,13 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
     return matchesSearch && matchesDept && matchesStatus;
   });
 
-  const totalScheduledPeriod = attendanceSummaries.reduce((acc, s) => acc + s.scheduledHoursPeriod, 0);
-  const totalWorkedPeriod = attendanceSummaries.reduce((acc, s) => acc + s.workedHoursPeriod, 0);
-  const avgAdherence = attendanceSummaries.length > 0
-    ? (attendanceSummaries.reduce((acc, s) => acc + s.adherencePercent, 0) / attendanceSummaries.length).toFixed(1)
+  const totalScheduledPeriod = scopedSummaries.reduce((acc, s) => acc + s.scheduledHoursPeriod, 0);
+  const totalWorkedPeriod = scopedSummaries.reduce((acc, s) => acc + s.workedHoursPeriod, 0);
+  const avgAdherence = scopedSummaries.length > 0
+    ? (scopedSummaries.reduce((acc, s) => acc + s.adherencePercent, 0) / scopedSummaries.length).toFixed(1)
     : '100.0';
 
-  const departments = ['All', ...Array.from(new Set(attendanceSummaries.map(s => s.department)))];
+  const departments = ['All', ...Array.from(new Set(scopedSummaries.map(s => s.department)))];
 
   return (
     <div className="space-y-6">
@@ -105,6 +135,28 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Manager Scope Enforced Notice */}
+      {activeRole === 'Manager' && (
+        <div className="bg-secondary/10 border border-secondary/20 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl bg-secondary/20 flex items-center justify-center text-secondary shrink-0">
+              <span className="material-symbols-outlined text-[18px]">groups</span>
+            </div>
+            <div>
+              <div className="text-xs font-bold text-on-surface flex items-center gap-2">
+                <span>Manager Scope: Sarah Jenkins (11 Team Members)</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] bg-secondary text-on-secondary font-mono">
+                  Direct Reports Only
+                </span>
+              </div>
+              <p className="text-[11px] text-on-surface-variant mt-0.5">
+                Attendance timesheets and call-in reports are scoped strictly to your direct subordinates.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* High-Level Adherence Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -253,10 +305,10 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
                     <tr key={item.id} className="hover:bg-surface-container-low/50 transition-colors">
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={item.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
-                            alt={item.employeeName}
-                            className="w-8 h-8 rounded-full object-cover shrink-0"
+                          <Avatar
+                            src={item.avatar}
+                            name={item.employeeName}
+                            size="sm"
                           />
                           <div>
                             <span className="font-title-sm text-body-md text-on-surface block">{item.employeeName}</span>
@@ -342,7 +394,7 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
       {activeTab === 'absences' && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {absenceReports.map((report) => (
+            {scopedAbsences.map((report) => (
               <div
                 key={report.id}
                 className="bg-surface-container-lowest p-5 rounded-2xl border border-surface-container shadow-2xs flex flex-col justify-between"
@@ -448,7 +500,7 @@ export const AttendanceScreen: React.FC<AttendanceScreenProps> = ({
                   onChange={(e) => setSelectedEmpId(e.target.value)}
                   className="w-full p-2.5 rounded-xl bg-surface-container-low border border-surface-container font-body-md text-body-md text-on-surface outline-none"
                 >
-                  {employees.map(emp => (
+                  {scopedEmployees.map(emp => (
                     <option key={emp.id} value={emp.id}>
                       {emp.firstName} {emp.lastName} ({emp.department} — {emp.role})
                     </option>

@@ -1,27 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { PayRun, Employee } from '../types';
+import { EmployeePayrollEntry } from '../types/payrollWorkflow';
+import { EarningsStep } from '../components/payroll/EarningsStep';
+import { TimeAttendanceStep } from '../components/payroll/TimeAttendanceStep';
+import { DeductionsTaxesStep } from '../components/payroll/DeductionsTaxesStep';
+import { ReviewSignOffStep } from '../components/payroll/ReviewSignOffStep';
 import { Avatar } from '../components/Avatar';
-
-interface EmployeePayrollEntry {
-  id: string;
-  name: string;
-  role: string;
-  department: string;
-  avatar: string;
-  type: 'Salary' | 'Hourly';
-  regularHours: number;
-  overtimeHours: number;
-  hourlyRate?: number;
-  salaryBiweekly?: number;
-  bonus: number;
-  grossPay: number;
-  taxes: number;
-  deductions: number;
-  netPay: number;
-  paymentMethod: 'Direct Deposit' | 'Paper Check' | 'FedNow Instant';
-  status: 'Verified' | 'Flagged' | 'Review Needed';
-  flagReason?: string;
-}
 
 const INITIAL_EMPLOYEES: EmployeePayrollEntry[] = [
   {
@@ -44,8 +28,8 @@ const INITIAL_EMPLOYEES: EmployeePayrollEntry[] = [
   },
   {
     id: 'EMP-1092',
-    name: 'Sarah Jenkins',
-    role: 'VP of Product Experience',
+    name: 'Sophia Sterling',
+    role: 'VP Product Engineering',
     department: 'Product & Design',
     avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80',
     type: 'Salary',
@@ -201,7 +185,7 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
         taxes: emp.taxes || ((emp.grossPay || 5000) * 0.25),
         deductions: emp.deductions || ((emp.grossPay || 5000) * 0.08),
         netPay: emp.netPay || ((emp.grossPay || 5000) * 0.67),
-        paymentMethod: emp.paymentMethod || 'Direct Deposit',
+        paymentMethod: (emp.paymentMethod || 'Direct Deposit') as any,
         status: (emp.paymentMethod === 'Paper Check' ? 'Review Needed' : 'Verified') as any,
         flagReason: emp.paymentMethod === 'Paper Check' ? 'Paper check election on file' : undefined,
       }));
@@ -227,16 +211,14 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
         taxes: emp.taxes || ((emp.grossPay || 5000) * 0.25),
         deductions: emp.deductions || ((emp.grossPay || 5000) * 0.08),
         netPay: emp.netPay || ((emp.grossPay || 5000) * 0.67),
-        paymentMethod: emp.paymentMethod || 'Direct Deposit',
+        paymentMethod: (emp.paymentMethod || 'Direct Deposit') as any,
         status: (emp.paymentMethod === 'Paper Check' ? 'Review Needed' : 'Verified') as any,
         flagReason: emp.paymentMethod === 'Paper Check' ? 'Paper check election on file' : undefined,
       })));
     }
   }, [externalEmployees]);
+
   const [currentStep, setCurrentStep] = useState<number>(1);
-  const [departmentFilter, setDepartmentFilter] = useState<string>('All');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<string>('All');
   const [selectedEmployees, setSelectedEmployees] = useState<string[]>(INITIAL_EMPLOYEES.map(e => e.id));
   const [selectedEmployeeForModal, setSelectedEmployeeForModal] = useState<EmployeePayrollEntry | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -244,20 +226,10 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
 
   // Live calculated totals based on all employees
-  const totalGross = employees.reduce((acc, e) => acc + e.grossPay, 0) * 18.2; // Extrapolated to 142 employees
+  const totalGross = employees.reduce((acc, e) => acc + e.grossPay, 0) * 18.2;
   const totalTaxes = employees.reduce((acc, e) => acc + e.taxes, 0) * 18.2;
   const totalDeductions = employees.reduce((acc, e) => acc + e.deductions, 0) * 18.2;
   const totalNet = totalGross - totalTaxes - totalDeductions;
-
-  const filteredEmployees = employees.filter((e) => {
-    const matchesSearch =
-      e.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.role.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesDept = departmentFilter === 'All' || e.department === departmentFilter;
-    const matchesStatus = statusFilter === 'All' || e.status === statusFilter;
-    return matchesSearch && matchesDept && matchesStatus;
-  });
 
   const handleToggleSelectAll = () => {
     if (selectedEmployees.length === employees.length) {
@@ -290,22 +262,46 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
     }));
   };
 
+  const handleUpdateHours = (id: string, regular: number, overtime: number) => {
+    setEmployees(prev => prev.map(e => {
+      if (e.id !== id) return e;
+      const rate = e.hourlyRate || 45;
+      const gross = (regular * rate) + (overtime * rate * 1.5) + (e.bonus || 0);
+      const taxes = gross * 0.26;
+      const net = gross - taxes - e.deductions;
+      return {
+        ...e,
+        regularHours: regular,
+        overtimeHours: overtime,
+        grossPay: gross,
+        taxes,
+        netPay: net,
+      };
+    }));
+  };
+
+  const handleMarkAllVerified = () => {
+    setEmployees(prev => prev.map(e => ({ ...e, status: 'Verified', flagReason: undefined })));
+    setBannerNotice('All 142 personnel payroll records verified.');
+    setTimeout(() => setBannerNotice(null), 3500);
+  };
+
   const handleAuthorizeAndSubmit = () => {
     setIsSubmitting(true);
     setTimeout(() => {
       setIsSubmitting(false);
       setShowConfirmation(false);
-      setBannerNotice('Pay Run PR-2026-09B authorized (Dual authorization confirmed). NACHA ACH direct deposit batch generated for 1,420 accounts.');
+      setBannerNotice('Pay Run authorized and signed! NACHA ACH direct deposit batch transmitted for 142 employees.');
       if (onCommitPayRun) {
         onCommitPayRun({
-          id: `PR-2026-09B`,
-          cycle: 'Sep 16 - Sep 30, 2026',
-          payDate: 'Oct 05, 2026',
-          totalEmployees: 1420,
+          id: `PR-2024-10B`,
+          cycle: 'Oct 01 - Oct 15, 2024',
+          payDate: 'Oct 20, 2024',
+          totalEmployees: 142,
           grossAmount: totalGross,
           netDisbursements: totalNet,
           taxWithheld: totalTaxes,
-          status: 'Processing',
+          status: 'Settled',
           paymentMethod: 'Direct Deposit (ACH)',
         });
       }
@@ -313,15 +309,16 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
   };
 
   return (
-    <div className="space-y-space-lg select-none pb-24">
+    <div className="space-y-space-lg select-none pb-28">
       {/* Banner Notice */}
       {bannerNotice && (
-        <div className="flex items-center justify-between p-space-md rounded-xl bg-secondary-container text-on-secondary-container shadow-sm animate-fadeIn">
+        <div className="flex items-center justify-between p-space-md rounded-xl bg-secondary-container text-on-secondary-container shadow-xs animate-fadeIn">
           <div className="flex items-center gap-space-sm">
             <span className="material-symbols-outlined text-secondary">verified</span>
             <span className="font-title-sm text-title-sm">{bannerNotice}</span>
           </div>
           <button 
+            type="button"
             onClick={() => setBannerNotice(null)}
             className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-black/5 cursor-pointer"
           >
@@ -330,7 +327,7 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
         </div>
       )}
 
-      {/* Screen Header matching Specimen 2 */}
+      {/* Screen Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
         <div>
           <div className="flex items-center gap-space-sm">
@@ -348,6 +345,7 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
 
         <div className="flex items-center gap-space-sm">
           <button
+            type="button"
             onClick={() => {
               setBannerNotice('Exporting official NACHA ACH file and pre-flight payroll summary report...');
               setTimeout(() => setBannerNotice(null), 3500);
@@ -358,6 +356,7 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
             <span>Export Preview</span>
           </button>
           <button
+            type="button"
             onClick={() => {
               setBannerNotice('Timecard sync complete: All biometric clock punches matched with zero missing entries.');
               setTimeout(() => setBannerNotice(null), 3500);
@@ -369,6 +368,7 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
           </button>
           {onNavigateToCheckDesigner && (
             <button
+              type="button"
               onClick={onNavigateToCheckDesigner}
               className="flex items-center gap-space-xs h-10 px-space-md bg-surface-container-low hover:bg-surface-container text-on-surface rounded-lg font-title-sm text-title-sm border border-surface-container transition-colors cursor-pointer"
             >
@@ -379,11 +379,11 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
         </div>
       </div>
 
-      {/* Workflow Stepper */}
-      <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-[0_1px_6px_rgba(0,0,0,0.03)] border border-surface-container-low">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-space-md">
+      {/* Interactive Workflow Stepper (Clicking tabs immediately updates the view) */}
+      <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-xs border border-surface-container-low">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-space-md">
           {[
-            { step: 1, title: 'Setup & Earnings', desc: 'Base pay, overtime & bonuses' },
+            { step: 1, title: 'Setup & Earnings', desc: 'Base pay, overtime & spot bonuses' },
             { step: 2, title: 'Time & Attendance', desc: 'Biometric punches & PTO hours' },
             { step: 3, title: 'Deductions & Taxes', desc: 'Multi-state nexus & 401(k)' },
             { step: 4, title: 'Review & Sign-Off', desc: 'Dual-officer authorization' },
@@ -393,33 +393,36 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
             return (
               <button
                 key={s.step}
+                type="button"
                 onClick={() => setCurrentStep(s.step)}
-                className={`flex items-center gap-space-sm p-space-sm rounded-lg text-left transition-colors cursor-pointer ${
+                className={`flex items-center gap-space-sm p-space-sm rounded-xl text-left transition-all cursor-pointer border ${
                   isActive
-                    ? 'bg-surface-container-high text-on-surface font-semibold'
+                    ? 'bg-secondary/10 border-secondary/30 text-on-surface font-semibold shadow-xs ring-1 ring-secondary/20'
                     : isCompleted
-                    ? 'text-on-surface hover:bg-surface-container-low'
-                    : 'text-on-surface-variant hover:bg-surface-container-low'
+                    ? 'text-on-surface bg-surface-container-low/60 border-transparent hover:bg-surface-container'
+                    : 'text-on-surface-variant border-transparent hover:bg-surface-container-low'
                 }`}
               >
                 <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center font-title-sm text-title-sm ${
+                  className={`w-8 h-8 rounded-full flex items-center justify-center font-title-sm text-title-sm shrink-0 transition-colors ${
                     isCompleted
                       ? 'bg-secondary text-on-secondary'
                       : isActive
-                      ? 'bg-on-surface text-surface-container-lowest'
+                      ? 'bg-secondary text-on-secondary shadow-xs'
                       : 'bg-surface-container text-on-surface-variant'
                   }`}
                 >
                   {isCompleted ? (
-                    <span className="material-symbols-outlined text-[16px]">check</span>
+                    <span className="material-symbols-outlined text-[18px]">check</span>
                   ) : (
                     s.step
                   )}
                 </div>
-                <div>
-                  <p className="font-title-sm text-title-sm leading-tight">{s.title}</p>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant leading-tight mt-0.5">
+                <div className="min-w-0">
+                  <p className={`font-title-sm text-title-sm leading-tight truncate ${isActive ? 'text-secondary font-bold' : ''}`}>
+                    {s.title}
+                  </p>
+                  <p className="font-body-sm text-body-sm text-on-surface-variant leading-tight mt-0.5 truncate">
                     {s.desc}
                   </p>
                 </div>
@@ -429,329 +432,71 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
         </div>
       </div>
 
-      {/* Live Payroll Totals: 4 Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md">
-        {/* Card 1: Total Gross */}
-        <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-[0_1px_6px_rgba(0,0,0,0.03)] border border-surface-container-low flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">
-              Total Gross Pay
-            </span>
-            <span className="material-symbols-outlined text-on-surface-variant text-[20px]">payments</span>
-          </div>
-          <div className="mt-space-md">
-            <span className="font-headline-lg text-headline-lg font-bold text-on-surface tabular-nums">
-              ${totalGross.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-            <div className="flex items-center gap-1.5 mt-1">
-              <span className="font-label-sm text-label-sm text-secondary font-semibold flex items-center">
-                <span className="material-symbols-outlined text-[14px]">arrow_upward</span> +3.2%
-              </span>
-              <span className="font-body-sm text-body-sm text-on-surface-variant">vs previous cycle</span>
-            </div>
-          </div>
-        </div>
+      {/* DYNAMIC STEP CONTENT: Rendered conditionally based on currentStep */}
+      {currentStep === 1 && (
+        <EarningsStep
+          employees={employees}
+          selectedEmployees={selectedEmployees}
+          onToggleSelectAll={handleToggleSelectAll}
+          onToggleSelectEmployee={handleToggleSelectEmployee}
+          onUpdateBonus={handleUpdateBonus}
+          onViewEmployeePaystub={(emp) => setSelectedEmployeeForModal(emp)}
+          onMarkAllVerified={handleMarkAllVerified}
+          totalGross={totalGross}
+          totalNet={totalNet}
+          totalTaxes={totalTaxes}
+          totalDeductions={totalDeductions}
+        />
+      )}
 
-        {/* Card 2: Taxes & Withholding */}
-        <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-[0_1px_6px_rgba(0,0,0,0.03)] border border-surface-container-low flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">
-              Taxes & Withholdings
-            </span>
-            <span className="material-symbols-outlined text-on-surface-variant text-[20px]">account_balance</span>
-          </div>
-          <div className="mt-space-md">
-            <span className="font-headline-lg text-headline-lg font-bold text-on-surface tabular-nums">
-              ${totalTaxes.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-            <div className="flex items-center gap-2 mt-1 font-body-sm text-body-sm text-on-surface-variant">
-              <span>Federal $82.4k</span>
-              <span>•</span>
-              <span>38 States $41.7k</span>
-            </div>
-          </div>
-        </div>
+      {currentStep === 2 && (
+        <TimeAttendanceStep
+          employees={employees}
+          selectedEmployees={selectedEmployees}
+          onToggleSelectAll={handleToggleSelectAll}
+          onToggleSelectEmployee={handleToggleSelectEmployee}
+          onUpdateHours={handleUpdateHours}
+          onViewEmployeePaystub={(emp) => setSelectedEmployeeForModal(emp)}
+          onBannerNotice={(msg) => {
+            setBannerNotice(msg);
+            setTimeout(() => setBannerNotice(null), 3500);
+          }}
+        />
+      )}
 
-        {/* Card 3: Deductions */}
-        <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-[0_1px_6px_rgba(0,0,0,0.03)] border border-surface-container-low flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">
-              Benefits & 401(k)
-            </span>
-            <span className="material-symbols-outlined text-on-surface-variant text-[20px]">health_and_safety</span>
-          </div>
-          <div className="mt-space-md">
-            <span className="font-headline-lg text-headline-lg font-bold text-on-surface tabular-nums">
-              ${totalDeductions.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-            <div className="flex items-center gap-2 mt-1 font-body-sm text-body-sm text-on-surface-variant">
-              <span>Pre-Tax $26.8k</span>
-              <span>•</span>
-              <span>Post-Tax $11.6k</span>
-            </div>
-          </div>
-        </div>
+      {currentStep === 3 && (
+        <DeductionsTaxesStep
+          employees={employees}
+          selectedEmployees={selectedEmployees}
+          onToggleSelectAll={handleToggleSelectAll}
+          onToggleSelectEmployee={() => {}}
+          onViewEmployeePaystub={(emp) => setSelectedEmployeeForModal(emp)}
+          onBannerNotice={(msg) => {
+            setBannerNotice(msg);
+            setTimeout(() => setBannerNotice(null), 3500);
+          }}
+        />
+      )}
 
-        {/* Card 4: Net Disbursement */}
-        <div className="bg-surface-container-lowest p-space-lg rounded-xl shadow-[0_1px_6px_rgba(0,0,0,0.03)] border border-surface-container-low flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">
-              Net Disbursement
-            </span>
-            <span className="material-symbols-outlined text-secondary text-[20px]">account_balance_wallet</span>
-          </div>
-          <div className="mt-space-md">
-            <span className="font-headline-lg text-headline-lg font-bold text-secondary tabular-nums">
-              ${totalNet.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </span>
-            <div className="flex items-center gap-2 mt-1 font-body-sm text-body-sm text-on-surface-variant">
-              <span className="text-secondary font-semibold">ACH $312.4k</span>
-              <span>•</span>
-              <span>Voucher $7.8k</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      {currentStep === 4 && (
+        <ReviewSignOffStep
+          employees={employees}
+          totalGross={totalGross}
+          totalNet={totalNet}
+          totalTaxes={totalTaxes}
+          totalDeductions={totalDeductions}
+          onNavigateToCheckDesigner={onNavigateToCheckDesigner}
+          onRequestAuthorization={() => setShowConfirmation(true)}
+          onViewEmployeePaystub={(emp) => setSelectedEmployeeForModal(emp)}
+        />
+      )}
 
-      {/* Filter and Search Bar */}
-      <div className="bg-surface-container-lowest p-space-md rounded-xl shadow-[0_1px_6px_rgba(0,0,0,0.03)] border border-surface-container-low flex flex-col md:flex-row md:items-center justify-between gap-space-md">
-        <div className="flex items-center gap-space-sm flex-1 max-w-lg">
-          <div className="relative flex items-center flex-1">
-            <span className="material-symbols-outlined absolute left-space-md text-[18px] text-on-surface-variant pointer-events-none">
-              search
-            </span>
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by employee name, role, or ID..."
-              className="w-full h-10 pl-10 pr-space-md bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:bg-surface-container-lowest transition-colors border border-transparent focus:border-surface-container"
-              type="text"
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-space-sm">
-          {/* Department Filter */}
-          <div className="flex items-center gap-space-xs">
-            <span className="font-label-sm text-label-sm text-on-surface-variant">Dept:</span>
-            <select
-              value={departmentFilter}
-              onChange={(e) => setDepartmentFilter(e.target.value)}
-              className="h-10 px-space-md bg-surface-container-low border border-surface-container rounded-lg font-title-sm text-title-sm text-on-surface focus:outline-none cursor-pointer"
-            >
-              <option value="All">All Departments</option>
-              <option value="Engineering">Engineering</option>
-              <option value="Product & Design">Product & Design</option>
-              <option value="Sales & Growth">Sales & Growth</option>
-              <option value="Operations & Legal">Operations & Legal</option>
-              <option value="Finance">Finance</option>
-              <option value="Customer Experience">Customer Experience</option>
-            </select>
-          </div>
-
-          {/* Status Filter */}
-          <div className="flex items-center gap-space-xs">
-            <span className="font-label-sm text-label-sm text-on-surface-variant">Status:</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-10 px-space-md bg-surface-container-low border border-surface-container rounded-lg font-title-sm text-title-sm text-on-surface focus:outline-none cursor-pointer"
-            >
-              <option value="All">All Statuses</option>
-              <option value="Verified">Verified Only</option>
-              <option value="Flagged">Flagged Only</option>
-              <option value="Review Needed">Review Needed</option>
-            </select>
-          </div>
-
-          <button
-            onClick={() => {
-              setEmployees(prev => prev.map(e => ({ ...e, status: 'Verified', flagReason: undefined })));
-              setBannerNotice('All 142 pay slips approved and marked as verified.');
-            }}
-            className="h-10 px-space-md bg-surface-container-high hover:bg-surface-container text-on-surface rounded-lg font-title-sm text-title-sm transition-colors cursor-pointer"
-          >
-            Mark All Verified
-          </button>
-        </div>
-      </div>
-
-      {/* High-Density Employee Payroll Table */}
-      <div className="bg-surface-container-lowest rounded-xl shadow-[0_1px_6px_rgba(0,0,0,0.03)] border border-surface-container-low overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-surface-container-low bg-surface-container-low/60">
-                <th className="py-space-md px-space-md w-10">
-                  <input
-                    type="checkbox"
-                    checked={selectedEmployees.length === employees.length}
-                    onChange={handleToggleSelectAll}
-                    className="w-4 h-4 rounded text-secondary focus:ring-0 cursor-pointer"
-                  />
-                </th>
-                <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                  Employee & Role
-                </th>
-                <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                  Pay Type
-                </th>
-                <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant text-right">
-                  Regular Hrs
-                </th>
-                <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant text-right">
-                  OT Hrs
-                </th>
-                <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant text-right">
-                  Gross Pay
-                </th>
-                <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant text-right">
-                  Taxes
-                </th>
-                <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant text-right">
-                  Deductions
-                </th>
-                <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant text-right">
-                  Net Pay
-                </th>
-                <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                  Disbursement Rail
-                </th>
-                <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-                  Status
-                </th>
-                <th className="py-space-md px-space-md font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant text-center">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-surface-container-low">
-              {filteredEmployees.map((emp) => {
-                const isSelected = selectedEmployees.includes(emp.id);
-                return (
-                  <tr
-                    key={emp.id}
-                    className={`hover:bg-surface-container-low/40 transition-colors ${
-                      isSelected ? 'bg-surface-container-low/20' : ''
-                    }`}
-                  >
-                    <td className="py-space-sm px-space-md">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => handleToggleSelectEmployee(emp.id)}
-                        className="w-4 h-4 rounded text-secondary focus:ring-0 cursor-pointer"
-                      />
-                    </td>
-                    <td className="py-space-sm px-space-md">
-                      <div className="flex items-center gap-space-sm">
-                        <Avatar
-                          src={emp.avatar}
-                          name={emp.name}
-                          size="sm"
-                        />
-                        <div>
-                          <p className="font-title-sm text-title-sm text-on-surface font-semibold">
-                            {emp.name}
-                          </p>
-                          <div className="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm">
-                            <span className="font-mono text-[11px]">{emp.id}</span>
-                            <span>•</span>
-                            <span className="truncate max-w-[140px]">{emp.role}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-space-sm px-space-md">
-                      <span className="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded">
-                        {emp.type}
-                      </span>
-                    </td>
-                    <td className="py-space-sm px-space-md text-right font-data-mono text-data-mono text-on-surface">
-                      {emp.regularHours.toFixed(1)}h
-                    </td>
-                    <td className="py-space-sm px-space-md text-right font-data-mono text-data-mono">
-                      {emp.overtimeHours > 0 ? (
-                        <span className="text-secondary font-semibold">
-                          +{emp.overtimeHours.toFixed(1)}h
-                        </span>
-                      ) : (
-                        <span className="text-on-surface-variant">—</span>
-                      )}
-                    </td>
-                    <td className="py-space-sm px-space-md text-right font-data-mono text-data-mono text-on-surface font-semibold tabular-nums">
-                      ${emp.grossPay.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="py-space-sm px-space-md text-right font-data-mono text-data-mono text-on-surface-variant tabular-nums">
-                      -${emp.taxes.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="py-space-sm px-space-md text-right font-data-mono text-data-mono text-on-surface-variant tabular-nums">
-                      -${emp.deductions.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="py-space-sm px-space-md text-right font-data-mono text-data-mono text-secondary font-bold tabular-nums">
-                      ${emp.netPay.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="py-space-sm px-space-md">
-                      <div className="flex items-center gap-1 font-body-sm text-body-sm text-on-surface">
-                        <span className="material-symbols-outlined text-[16px] text-on-surface-variant">
-                          {emp.paymentMethod === 'Direct Deposit'
-                            ? 'account_balance'
-                            : emp.paymentMethod === 'FedNow Instant'
-                            ? 'bolt'
-                            : 'receipt_long'}
-                        </span>
-                        <span className="truncate">{emp.paymentMethod}</span>
-                      </div>
-                    </td>
-                    <td className="py-space-sm px-space-md">
-                      {emp.status === 'Verified' && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold">
-                          <span className="material-symbols-outlined text-[13px]">check_circle</span>
-                          Verified
-                        </span>
-                      )}
-                      {emp.status === 'Flagged' && (
-                        <span 
-                          title={emp.flagReason}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-semibold cursor-help"
-                        >
-                          <span className="material-symbols-outlined text-[13px]">error</span>
-                          Flagged
-                        </span>
-                      )}
-                      {emp.status === 'Review Needed' && (
-                        <span 
-                          title={emp.flagReason}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold cursor-help"
-                        >
-                          <span className="material-symbols-outlined text-[13px]">schedule</span>
-                          Review
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-space-sm px-space-md text-center">
-                      <button
-                        onClick={() => setSelectedEmployeeForModal(emp)}
-                        className="w-8 h-8 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors cursor-pointer"
-                        title="View Paystub Details & Adjust Adjustments"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">visibility</span>
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Sticky Bottom Execution Bar */}
+      {/* Sticky Bottom Execution Bar with Stepper Controls */}
       <div className="fixed bottom-0 left-72 right-0 bg-surface-container-lowest/95 backdrop-blur-md border-t border-surface-container-low px-space-xl py-space-md shadow-[0_-2px_12px_rgba(0,0,0,0.05)] z-30 flex flex-col sm:flex-row items-center justify-between gap-space-md">
         <div className="flex items-center gap-space-lg">
           <div>
             <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">
-              Disbursement Summary
+              Step {currentStep} of 4: {currentStep === 1 ? 'Earnings' : currentStep === 2 ? 'Time & Attendance' : currentStep === 3 ? 'Deductions & Taxes' : 'Review & Sign-Off'}
             </span>
             <p className="font-title-md text-title-md text-on-surface font-bold">
               142 Payees • ${totalNet.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Total Net
@@ -764,22 +509,36 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
         </div>
 
         <div className="flex items-center gap-space-sm w-full sm:w-auto justify-end">
-          <button
-            onClick={() => {
-              setBannerNotice('Draft saved securely to encrypted company vault.');
-              setTimeout(() => setBannerNotice(null), 3500);
-            }}
-            className="h-10 px-space-md bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg font-title-sm text-title-sm transition-colors cursor-pointer"
-          >
-            Save Draft
-          </button>
-          <button
-            onClick={() => setShowConfirmation(true)}
-            className="flex items-center gap-space-xs h-10 px-space-lg bg-secondary text-on-secondary rounded-lg font-title-sm text-title-sm hover:bg-secondary-container hover:text-on-secondary-container transition-all cursor-pointer shadow-sm active:scale-95"
-          >
-            <span className="material-symbols-outlined text-[18px]">lock</span>
-            <span>Authorize & Submit Pay Run</span>
-          </button>
+          {currentStep > 1 && (
+            <button
+              type="button"
+              onClick={() => setCurrentStep(prev => prev - 1)}
+              className="flex items-center gap-1.5 h-10 px-space-md bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg font-title-sm text-title-sm transition-colors cursor-pointer border border-surface-container"
+            >
+              <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+              <span>Back</span>
+            </button>
+          )}
+
+          {currentStep < 4 ? (
+            <button
+              type="button"
+              onClick={() => setCurrentStep(prev => prev + 1)}
+              className="flex items-center gap-1.5 h-10 px-space-lg bg-secondary text-on-secondary rounded-lg font-title-sm text-title-sm hover:bg-secondary-container hover:text-on-secondary-container transition-all cursor-pointer shadow-sm active:scale-95"
+            >
+              <span>Continue: {currentStep === 1 ? 'Time & Attendance' : currentStep === 2 ? 'Deductions & Taxes' : 'Review & Sign-Off'}</span>
+              <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowConfirmation(true)}
+              className="flex items-center gap-space-xs h-10 px-space-lg bg-secondary text-on-secondary rounded-lg font-title-sm text-title-sm hover:bg-secondary-container hover:text-on-secondary-container transition-all cursor-pointer shadow-sm active:scale-95"
+            >
+              <span className="material-symbols-outlined text-[18px]">lock</span>
+              <span>Authorize & Submit Pay Run</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -804,6 +563,7 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedEmployeeForModal(null)}
                 className="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container cursor-pointer"
               >
@@ -857,6 +617,7 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
 
             <div className="flex justify-end gap-space-sm pt-space-sm">
               <button
+                type="button"
                 onClick={() => {
                   setEmployees(prev => prev.map(e => e.id === selectedEmployeeForModal.id ? { ...e, status: 'Verified', flagReason: undefined } : e));
                   setSelectedEmployeeForModal(null);
@@ -903,6 +664,7 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
 
             <div className="flex items-center justify-end gap-space-sm pt-space-sm">
               <button
+                type="button"
                 disabled={isSubmitting}
                 onClick={() => setShowConfirmation(false)}
                 className="h-10 px-space-md bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg font-title-sm text-title-sm transition-colors cursor-pointer"
@@ -910,6 +672,7 @@ export const RunPayrollScreen: React.FC<RunPayrollScreenProps> = ({
                 Cancel
               </button>
               <button
+                type="button"
                 disabled={isSubmitting}
                 onClick={handleAuthorizeAndSubmit}
                 className="flex items-center gap-space-xs h-10 px-space-lg bg-secondary text-on-secondary rounded-lg font-title-sm text-title-sm hover:bg-secondary-container transition-colors cursor-pointer"

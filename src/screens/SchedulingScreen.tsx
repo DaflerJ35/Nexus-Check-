@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ShiftSlot, Employee } from '../types';
+import { Avatar } from '../components/Avatar';
 
 interface SchedulingScreenProps {
   shifts: ShiftSlot[];
@@ -63,6 +64,19 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
     'Sat',
     'Sun',
   ];
+
+  const DAY_METADATA: Record<
+    'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun',
+    { label: string; full: string; date: string; isToday?: boolean; isWeekend?: boolean }
+  > = {
+    Mon: { label: 'Mon', full: 'Monday', date: 'Sep 07' },
+    Tue: { label: 'Tue', full: 'Tuesday', date: 'Sep 08', isToday: true },
+    Wed: { label: 'Wed', full: 'Wednesday', date: 'Sep 09' },
+    Thu: { label: 'Thu', full: 'Thursday', date: 'Sep 10' },
+    Fri: { label: 'Fri', full: 'Friday', date: 'Sep 11' },
+    Sat: { label: 'Sat', full: 'Saturday', date: 'Sep 12', isWeekend: true },
+    Sun: { label: 'Sun', full: 'Sunday', date: 'Sep 13', isWeekend: true },
+  };
 
   const filteredShifts = shifts.filter((s) => {
     return selectedDepartment === 'All' || s.department.toLowerCase().includes(selectedDepartment.toLowerCase());
@@ -241,8 +255,8 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
             <span className="material-symbols-outlined text-[16px]">calendar_month</span>
             <span>Workforce Scheduling & Roster</span>
           </div>
-          <h2 className="text-xl font-bold text-slate-900">Predictive Workforce Scheduling</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <h2 className="text-xl font-bold text-on-surface">Predictive Workforce Scheduling</h2>
+          <p className="text-xs text-on-surface-variant mt-0.5">
             Assign employee shifts to the calendar, balance daily hours, and prevent unintended 1.5x overtime premiums.
           </p>
         </div>
@@ -258,15 +272,15 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
           </button>
 
           {/* Budget Bar summary */}
-          <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-xs w-64 hidden md:block">
+          <div className="rounded-xl border border-surface-container bg-surface-container-lowest p-3 shadow-xs w-64 hidden md:block">
             <div className="flex items-center justify-between text-xs mb-1">
-              <span className="font-semibold text-slate-700 text-xs">Labor Budget Burn</span>
-              <span className="font-mono font-bold text-emerald-700">{budgetUtilization.toFixed(1)}%</span>
+              <span className="font-semibold text-on-surface text-xs">Labor Budget Burn</span>
+              <span className="font-mono font-bold text-secondary">{budgetUtilization.toFixed(1)}%</span>
             </div>
-            <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-surface-container overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
-                  budgetUtilization > 95 ? 'bg-rose-500' : budgetUtilization > 85 ? 'bg-amber-500' : 'bg-blue-600'
+                  budgetUtilization > 95 ? 'bg-rose-500' : budgetUtilization > 85 ? 'bg-amber-500' : 'bg-secondary'
                 }`}
                 style={{ width: `${Math.min(budgetUtilization, 100)}%` }}
               />
@@ -293,29 +307,69 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
       </div>
 
       {/* Weekly Schedule Grid */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-surface-container-low bg-surface-container-lowest p-5 shadow-xs">
         <div className="grid grid-cols-1 md:grid-cols-7 gap-3">
           {days.map((day) => {
+            const meta = DAY_METADATA[day];
             const dayShifts = filteredShifts.filter((s) => s.day === day);
             const totalDayHours = dayShifts.reduce((sum, s) => sum + s.hours, 0);
 
+            const isToday = meta.isToday;
+            const isWeekend = meta.isWeekend;
+
             return (
-              <div key={day} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 min-h-[380px] flex flex-col">
-                {/* Day Column Header with "+ Add" quick button */}
-                <div className="flex items-center justify-between border-b border-slate-200 pb-2 mb-2.5">
-                  <div>
-                    <span className="font-bold text-xs text-slate-900 uppercase tracking-wider block">{day}</span>
-                    <span className="text-[10px] font-mono text-slate-500">
-                      {totalDayHours.toFixed(1)}h logged
+              <div
+                key={day}
+                className={`rounded-xl p-3 min-h-[420px] flex flex-col transition-all ${
+                  isToday
+                    ? 'bg-secondary/5 border-2 border-secondary/40 shadow-xs ring-1 ring-secondary/20'
+                    : isWeekend
+                    ? 'bg-surface-container-lowest/40 border border-dashed border-surface-container'
+                    : 'bg-surface-container-low/50 border border-surface-container-low hover:border-surface-container'
+                }`}
+              >
+                {/* Day Column Header with date and "+ Add" quick button */}
+                <div className="border-b border-surface-container-low pb-2.5 mb-2.5">
+                  <div className="flex items-start justify-between gap-1">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-bold text-xs text-on-surface uppercase tracking-wider">
+                          {meta.label}
+                        </span>
+                        {isToday && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase bg-secondary text-on-secondary">
+                            TODAY
+                          </span>
+                        )}
+                        {isWeekend && (
+                          <span className="px-1 py-0.2 rounded text-[9px] font-medium text-on-surface-variant bg-surface-container">
+                            WKD
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] font-mono text-on-surface-variant block mt-0.5 font-medium">
+                        {meta.date}
+                      </span>
+                    </div>
+
+                    <button
+                      onClick={() => handleOpenAddForDay(day)}
+                      title={`Schedule shift on ${meta.full} (${meta.date})`}
+                      className="h-6 w-6 rounded-md bg-surface-container-lowest border border-surface-container flex items-center justify-center text-on-surface-variant hover:text-secondary hover:border-secondary hover:bg-secondary/10 transition-all cursor-pointer shadow-2xs"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">add</span>
+                    </button>
+                  </div>
+
+                  <div className="mt-2 flex items-center justify-between text-[10px] font-mono text-on-surface-variant">
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container font-semibold">
+                      <span className="material-symbols-outlined text-[12px] text-secondary">pace</span>
+                      {totalDayHours.toFixed(1)}h
+                    </span>
+                    <span className="text-on-surface-variant/80 font-sans">
+                      {dayShifts.length} {dayShifts.length === 1 ? 'shift' : 'shifts'}
                     </span>
                   </div>
-                  <button
-                    onClick={() => handleOpenAddForDay(day)}
-                    title={`Add shift to ${day}`}
-                    className="h-6 w-6 rounded-md bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-secondary hover:border-secondary transition-colors cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[16px]">add</span>
-                  </button>
                 </div>
 
                 {/* Shift Cards List */}
@@ -324,33 +378,35 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
                     <div
                       key={shift.id}
                       onClick={() => setSelectedShift(shift)}
-                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer hover:scale-[1.01] ${
+                      className={`p-3 rounded-xl text-left transition-all cursor-pointer hover:scale-[1.01] ${
                         shift.predictedOvertime || shift.hours > 8
-                          ? 'border-amber-300 bg-amber-50/80 text-slate-900 shadow-xs ring-1 ring-amber-400/20'
-                          : 'border-slate-200 bg-white hover:border-slate-300 text-slate-900 shadow-xs'
+                          ? 'border border-amber-500/40 bg-amber-500/10 text-on-surface shadow-2xs ring-1 ring-amber-500/20'
+                          : 'border border-surface-container bg-surface-container-lowest hover:border-secondary/50 text-on-surface shadow-2xs'
                       }`}
                     >
                       <div className="flex items-center gap-2">
-                        <img
-                          src={shift.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                          alt={shift.employeeName}
-                          className="h-7 w-7 rounded-full object-cover ring-1 ring-slate-200"
+                        <Avatar
+                          src={shift.avatar}
+                          name={shift.employeeName}
+                          size="xs"
                         />
-                        <div className="truncate">
-                          <p className="font-bold text-xs leading-tight truncate text-slate-900">{shift.employeeName}</p>
-                          <p className="text-[10px] text-slate-500 truncate">{shift.department}</p>
+                        <div className="truncate flex-1">
+                          <p className="font-bold text-xs leading-tight truncate text-on-surface">{shift.employeeName}</p>
+                          <p className="text-[10px] text-on-surface-variant truncate">{shift.department}</p>
                         </div>
                       </div>
 
                       <div className="mt-2 flex items-center justify-between text-[11px] font-mono">
-                        <span className="text-slate-500 text-[10px]">
+                        <span className="text-on-surface-variant text-[10px]">
                           {shift.startTime} - {shift.endTime}
                         </span>
-                        <span className="font-bold text-slate-900">{shift.hours}h</span>
+                        <span className="font-bold text-on-surface bg-surface-container-low px-1.5 py-0.5 rounded text-[10px]">
+                          {shift.hours}h
+                        </span>
                       </div>
 
                       {(shift.predictedOvertime || shift.hours > 8) && (
-                        <div className="mt-2 flex items-center gap-1 text-[10px] font-semibold text-amber-800 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded">
+                        <div className="mt-2 flex items-center gap-1 text-[10px] font-semibold text-amber-800 dark:text-amber-200 bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.5 rounded">
                           <span className="material-symbols-outlined text-[12px]">schedule</span>
                           <span>Overtime Risk (&gt;8h)</span>
                         </div>
@@ -361,12 +417,12 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
                   {dayShifts.length === 0 && (
                     <div
                       onClick={() => handleOpenAddForDay(day)}
-                      className="h-full min-h-[140px] flex flex-col items-center justify-center text-center p-3 border-2 border-dashed border-slate-200 rounded-xl hover:border-slate-300 hover:bg-white/60 cursor-pointer transition-all group"
+                      className="h-full min-h-[140px] flex flex-col items-center justify-center text-center p-3 border-2 border-dashed border-surface-container rounded-xl hover:border-secondary/40 hover:bg-surface-container-lowest/80 cursor-pointer transition-all group"
                     >
-                      <span className="material-symbols-outlined text-slate-300 group-hover:text-secondary text-[24px]">
+                      <span className="material-symbols-outlined text-outline group-hover:text-secondary text-[24px]">
                         calendar_add_on
                       </span>
-                      <p className="text-[11px] text-slate-400 group-hover:text-slate-600 mt-1 font-medium">
+                      <p className="text-[11px] text-on-surface-variant group-hover:text-secondary mt-1 font-medium">
                         + Schedule Shift
                       </p>
                     </div>
@@ -381,19 +437,19 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
       {/* MODAL 1: ADD SHIFT TO CALENDAR */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl text-slate-800">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="w-full max-w-lg rounded-2xl border border-surface-container bg-surface-container-lowest p-6 shadow-2xl text-on-surface">
+            <div className="flex items-center justify-between border-b border-surface-container pb-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-on-surface">
                   Schedule Shift on Calendar
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-on-surface-variant">
                   Assign personnel, set shift times, and automatically verify daily overtime rules.
                 </p>
               </div>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="rounded-lg p-1 text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
@@ -402,14 +458,14 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
             <form onSubmit={handleAddShiftSubmit} className="py-4 space-y-3.5 text-xs">
               {/* Employee Selection */}
               <div>
-                <label className="block font-semibold text-slate-700 text-xs mb-1">
+                <label className="block font-semibold text-on-surface text-xs mb-1">
                   Assign Employee <span className="text-red-500">*</span>
                 </label>
                 {employees.length > 0 ? (
                   <select
                     value={shiftForm.employeeId}
                     onChange={(e) => handleEmployeeSelect(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 font-bold focus:bg-white focus:border-secondary focus:outline-hidden cursor-pointer"
+                    className="w-full rounded-xl border border-surface-container bg-surface-container-low px-3 py-2 text-on-surface font-bold focus:bg-surface-container-lowest focus:border-secondary focus:outline-hidden cursor-pointer"
                   >
                     {employees.map((emp) => (
                       <option key={emp.id} value={emp.id}>
@@ -423,7 +479,7 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
                     required
                     value={shiftForm.employeeName}
                     onChange={(e) => setShiftForm({ ...shiftForm, employeeName: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 font-bold"
+                    className="w-full rounded-xl border border-surface-container bg-surface-container-low px-3 py-2 text-on-surface font-bold"
                   />
                 )}
               </div>
@@ -431,30 +487,30 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
               {/* Day of Week & Department */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 text-xs mb-1">
+                  <label className="block font-semibold text-on-surface text-xs mb-1">
                     Day of Week <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={shiftForm.day}
                     onChange={(e) => setShiftForm({ ...shiftForm, day: e.target.value as any })}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 font-bold focus:bg-white focus:border-secondary focus:outline-hidden cursor-pointer"
+                    className="w-full rounded-xl border border-surface-container bg-surface-container-low px-3 py-2 text-on-surface font-bold focus:bg-surface-container-lowest focus:border-secondary focus:outline-hidden cursor-pointer"
                   >
                     {days.map((d) => (
                       <option key={d} value={d}>
-                        {d} (Weekday Schedule)
+                        {d} ({DAY_METADATA[d]?.date})
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 text-xs mb-1">
+                  <label className="block font-semibold text-on-surface text-xs mb-1">
                     Department
                   </label>
                   <select
                     value={shiftForm.department}
                     onChange={(e) => setShiftForm({ ...shiftForm, department: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 font-medium focus:bg-white focus:border-secondary focus:outline-hidden cursor-pointer"
+                    className="w-full rounded-xl border border-surface-container bg-surface-container-low px-3 py-2 text-on-surface font-medium focus:bg-surface-container-lowest focus:border-secondary focus:outline-hidden cursor-pointer"
                   >
                     <option value="Engineering">Engineering & SRE</option>
                     <option value="Customer Operations">Customer Operations</option>
@@ -469,7 +525,7 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
               {/* Shift Start & End Times */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 text-xs mb-1">
+                  <label className="block font-semibold text-on-surface text-xs mb-1">
                     Shift Start Time
                   </label>
                   <input
@@ -477,12 +533,12 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
                     required
                     value={shiftForm.startTime}
                     onChange={(e) => setShiftForm({ ...shiftForm, startTime: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-slate-900 focus:bg-white focus:border-secondary focus:outline-hidden"
+                    className="w-full rounded-xl border border-surface-container bg-surface-container-low px-3 py-2 font-mono text-on-surface focus:bg-surface-container-lowest focus:border-secondary focus:outline-hidden"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 text-xs mb-1">
+                  <label className="block font-semibold text-on-surface text-xs mb-1">
                     Shift End Time
                   </label>
                   <input
@@ -490,7 +546,7 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
                     required
                     value={shiftForm.endTime}
                     onChange={(e) => setShiftForm({ ...shiftForm, endTime: e.target.value })}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-slate-900 focus:bg-white focus:border-secondary focus:outline-hidden"
+                    className="w-full rounded-xl border border-surface-container bg-surface-container-low px-3 py-2 font-mono text-on-surface focus:bg-surface-container-lowest focus:border-secondary focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -498,13 +554,13 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
               {/* Unpaid Meal Break Deduction */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 text-xs mb-1">
+                  <label className="block font-semibold text-on-surface text-xs mb-1">
                     Unpaid Meal Break
                   </label>
                   <select
                     value={shiftForm.breakMinutes}
                     onChange={(e) => setShiftForm({ ...shiftForm, breakMinutes: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 font-medium focus:bg-white focus:border-secondary focus:outline-hidden cursor-pointer"
+                    className="w-full rounded-xl border border-surface-container bg-surface-container-low px-3 py-2 text-on-surface font-medium focus:bg-surface-container-lowest focus:border-secondary focus:outline-hidden cursor-pointer"
                   >
                     <option value={0}>0 Minutes (No break)</option>
                     <option value={30}>30 Minutes (Standard)</option>
@@ -514,7 +570,7 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 text-xs mb-1">
+                  <label className="block font-semibold text-on-surface text-xs mb-1">
                     Base Hourly Pay Rate ($)
                   </label>
                   <input
@@ -522,7 +578,7 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
                     step="0.5"
                     value={shiftForm.hourlyRate}
                     onChange={(e) => setShiftForm({ ...shiftForm, hourlyRate: Number(e.target.value) })}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-slate-900 focus:bg-white focus:border-secondary focus:outline-hidden"
+                    className="w-full rounded-xl border border-surface-container bg-surface-container-low px-3 py-2 font-mono text-on-surface focus:bg-surface-container-lowest focus:border-secondary focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -530,8 +586,8 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
               {/* Shift Hours & Overtime Warning Indicator */}
               <div className={`p-3 rounded-xl border flex items-center justify-between ${
                 isFormOvertime
-                  ? 'bg-amber-50 border-amber-300 text-amber-900'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  ? 'bg-amber-500/10 border-amber-500/40 text-amber-900 dark:text-amber-200'
+                  : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-900 dark:text-emerald-200'
               }`}>
                 <div>
                   <div className="font-bold text-xs flex items-center gap-1">
@@ -541,11 +597,11 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
                     <span>Net Scheduled Duration: {calculatedFormHours} Hours</span>
                   </div>
                   {isFormOvertime ? (
-                    <p className="text-[11px] text-amber-800 mt-0.5">
+                    <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
                       Exceeds 8.0 daily hours. Automatically flags <strong>{(calculatedFormHours - 8).toFixed(1)}h overtime</strong> at 1.5x premium.
                     </p>
                   ) : (
-                    <p className="text-[11px] text-emerald-800 mt-0.5">
+                    <p className="text-[11px] text-emerald-800 dark:text-emerald-300 mt-0.5">
                       Within standard 8.0 daily work hours. No overtime premium incurred.
                     </p>
                   )}
@@ -554,7 +610,7 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
 
               {/* Station / Location */}
               <div>
-                <label className="block font-semibold text-slate-700 text-xs mb-1">
+                <label className="block font-semibold text-on-surface text-xs mb-1">
                   Station or Work Location
                 </label>
                 <input
@@ -562,15 +618,15 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
                   placeholder="e.g. SRE Command Hub / Terminal 4 / Remote"
                   value={shiftForm.station}
                   onChange={(e) => setShiftForm({ ...shiftForm, station: e.target.value })}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 focus:bg-white focus:border-secondary focus:outline-hidden"
+                  className="w-full rounded-xl border border-surface-container bg-surface-container-low px-3 py-2 text-on-surface focus:bg-surface-container-lowest focus:border-secondary focus:outline-hidden"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-3">
+              <div className="flex items-center justify-end gap-2.5 border-t border-surface-container pt-3">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors"
+                  className="rounded-xl border border-surface-container px-4 py-2 text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
@@ -589,55 +645,55 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
       {/* MODAL 2: SHIFT DETAILS, SWAP & DELETE */}
       {selectedShift && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 animate-fadeIn">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl text-slate-800">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="w-full max-w-md rounded-2xl border border-surface-container bg-surface-container-lowest p-6 shadow-xl text-on-surface">
+            <div className="flex items-center justify-between border-b border-surface-container pb-3">
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-on-surface">
                   Shift Details & Reassignment
                 </h3>
-                <p className="text-xs text-slate-500 font-mono">{selectedShift.day} • {selectedShift.startTime} - {selectedShift.endTime}</p>
+                <p className="text-xs text-on-surface-variant font-mono">{selectedShift.day} • {selectedShift.startTime} - {selectedShift.endTime}</p>
               </div>
               <button
                 onClick={() => setSelectedShift(null)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="rounded-lg p-1 text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </button>
             </div>
 
             <div className="py-4 space-y-3.5 text-xs">
-              <div className="flex items-center gap-3 rounded-xl bg-slate-50 border border-slate-200 p-3.5">
-                <img
-                  src={selectedShift.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'}
-                  alt={selectedShift.employeeName}
-                  className="h-10 w-10 rounded-full object-cover ring-2 ring-blue-500/30"
+              <div className="flex items-center gap-3 rounded-xl bg-surface-container-low border border-surface-container p-3.5">
+                <Avatar
+                  src={selectedShift.avatar}
+                  name={selectedShift.employeeName}
+                  size="md"
                 />
                 <div>
-                  <p className="font-bold text-sm text-slate-900">{selectedShift.employeeName}</p>
-                  <p className="text-slate-500 text-[11px]">{selectedShift.department} • {selectedShift.role || 'Staff'}</p>
-                  <p className="text-emerald-700 font-bold font-mono mt-0.5">
+                  <p className="font-bold text-sm text-on-surface">{selectedShift.employeeName}</p>
+                  <p className="text-on-surface-variant text-[11px]">{selectedShift.department} • {selectedShift.role || 'Staff'}</p>
+                  <p className="text-secondary font-bold font-mono mt-0.5">
                     ${selectedShift.ratePerHour || selectedShift.hourlyRate || 65}/hr • {selectedShift.hours}h Duration
                   </p>
                 </div>
               </div>
 
               {(selectedShift.predictedOvertime || selectedShift.hours > 8) && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-900">
-                  <p className="font-semibold text-xs text-amber-900">Overtime Mitigation Recommended</p>
-                  <p className="text-[11px] text-amber-800 mt-0.5">
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-amber-900 dark:text-amber-200">
+                  <p className="font-semibold text-xs text-amber-900 dark:text-amber-200">Overtime Mitigation Recommended</p>
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
                     This shift exceeds standard 8.0 daily limits. Swapping with another team member avoids 1.5x wage premium.
                   </p>
                 </div>
               )}
 
               <div>
-                <label className="block font-semibold text-slate-700 text-xs mb-1">
+                <label className="block font-semibold text-on-surface text-xs mb-1">
                   Reassign to Available Colleague
                 </label>
                 <select
                   value={swapTarget}
                   onChange={(e) => setSwapTarget(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-900 font-medium focus:bg-white focus:border-secondary focus:outline-hidden cursor-pointer"
+                  className="w-full rounded-xl border border-surface-container bg-surface-container-low px-3 py-2 text-on-surface font-medium focus:bg-surface-container-lowest focus:border-secondary focus:outline-hidden cursor-pointer"
                 >
                   <option value="">Select available colleague...</option>
                   {employees
@@ -658,11 +714,11 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-200 pt-3">
+            <div className="flex items-center justify-between border-t border-surface-container pt-3">
               <button
                 type="button"
                 onClick={() => handleDeleteShift(selectedShift.id)}
-                className="text-rose-600 hover:text-rose-800 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                className="text-rose-600 hover:text-rose-700 text-xs font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">delete</span>
                 <span>Remove Shift</span>
@@ -671,7 +727,7 @@ export const SchedulingScreen: React.FC<SchedulingScreenProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setSelectedShift(null)}
-                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors"
+                  className="rounded-xl border border-surface-container px-3 py-1.5 text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low cursor-pointer transition-colors"
                 >
                   Close
                 </button>

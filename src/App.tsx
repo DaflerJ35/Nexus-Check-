@@ -54,6 +54,10 @@ import { GeneralLedgerScreen } from './screens/GeneralLedgerScreen';
 import { BenefitsScreen } from './screens/BenefitsScreen';
 import { TaxCenterScreen } from './screens/TaxCenterScreen';
 import { PayrollReportsScreen } from './screens/PayrollReportsScreen';
+import { UsersAndRolesScreen } from './screens/UsersAndRolesScreen';
+import { useTheme } from './context/ThemeContext';
+import { isScreenAllowed } from './utils/rbac';
+import { AccessRestricted } from './components/AccessRestricted';
 
 // Initial Mock Datasets
 const INITIAL_PAY_RUNS: PayRun[] = [
@@ -379,6 +383,7 @@ const INITIAL_CHECK_CONFIG: CheckDesignConfig = {
 };
 
 export default function App() {
+  const { activeRole, setActiveRole } = useTheme();
   const [currentScreen, setCurrentScreen] = useState<ScreenKey>('run-payroll');
   const [payRuns, setPayRuns] = useState<PayRun[]>(INITIAL_PAY_RUNS);
   const [stateRules] = useState<StateTaxRule[]>(INITIAL_STATE_RULES);
@@ -809,7 +814,16 @@ export default function App() {
       {/* Main Content Area: Offset by sidebar width (72 = 18rem = 288px) and top navbar height (16 = 4rem = 64px) */}
       <div className="pl-72 flex flex-col min-h-screen">
         <main className="relative pt-16 bg-background min-h-screen w-full px-space-xl py-space-lg">
-          {currentScreen === 'run-payroll' && (
+          {!isScreenAllowed(activeRole, currentScreen) ? (
+            <AccessRestricted
+              currentScreen={currentScreen}
+              activeRole={activeRole}
+              onNavigate={setCurrentScreen}
+              onSwitchRole={setActiveRole}
+            />
+          ) : (
+            <>
+              {currentScreen === 'run-payroll' && (
             <RunPayrollScreen
               onCommitPayRun={handleAddPayRun}
               onNavigateToCheckDesigner={() => setCurrentScreen('check-designer')}
@@ -930,6 +944,12 @@ export default function App() {
 
           {currentScreen === 'audit-logs' && (
             <AuditLogsScreen logs={auditLogs} />
+          )}
+
+          {currentScreen === 'users-roles' && (
+            <UsersAndRolesScreen onNavigate={setCurrentScreen} />
+          )}
+            </>
           )}
         </main>
       </div>

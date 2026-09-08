@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { ScreenKey } from '../types';
 import { useTheme, ThemeMode, ActiveRole } from '../context/ThemeContext';
 import { Avatar } from './Avatar';
+import { isScreenAllowed, ROLE_DEFINITIONS } from '../utils/rbac';
 
 interface NavbarProps {
   currentScreen: ScreenKey;
@@ -126,6 +127,41 @@ export const Navbar: React.FC<NavbarProps> = ({
     'Employee',
   ];
 
+  const USER_PERSONAS: Record<ActiveRole, { name: string; title: string; email: string; avatar: string }> = {
+    'Owner / Admin': {
+      name: 'Elena Rostova',
+      title: 'Chief Financial Officer & Owner',
+      email: 'elena.rostova@nexushr.io',
+      avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80',
+    },
+    'HR Admin': {
+      name: 'Maya Lin',
+      title: 'Director of People Operations',
+      email: 'maya.lin@nexushr.io',
+      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&auto=format&fit=crop&q=80',
+    },
+    'Payroll Admin': {
+      name: 'Jordan Reed',
+      title: 'Corporate Treasury & Payroll Controller',
+      email: 'jordan.reed@nexushr.io',
+      avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&auto=format&fit=crop&q=80',
+    },
+    'Manager': {
+      name: 'Sarah Jenkins',
+      title: 'VP of Product Experience (11 Direct Reports)',
+      email: 'sarah.jenkins@nexushr.io',
+      avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100&auto=format&fit=crop&q=80',
+    },
+    'Employee': {
+      name: 'Marcus Vance',
+      title: 'Principal Systems Architect',
+      email: 'marcus.vance@nexushr.io',
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
+    },
+  };
+
+  const currentPersona = USER_PERSONAS[activeRole] || USER_PERSONAS['Owner / Admin'];
+
   return (
     <header className="fixed top-0 left-72 right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-xl border-b border-surface-container-low select-none">
       {/* Left: Company Tenant Selector & Search */}
@@ -182,13 +218,56 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Right: Operational Status, Quick Action, Notifications, User Menu */}
-      <div className="flex items-center gap-space-md">
+      {/* Right: Operational Status, Role Switcher, Quick Action, Notifications, User Menu */}
+      <div className="flex items-center gap-space-sm sm:gap-space-md">
         {/* Operational Badge */}
-        <div className="hidden md:flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-surface-container">
+        <div className="hidden 2xl:flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-surface-container">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
           <span className="font-label-sm text-label-sm text-on-surface font-medium">Operational</span>
         </div>
+
+        {/* Role Switcher: Simulation selector for Owner/Admin only; Simulation status pill for other roles */}
+        {activeRole === 'Owner / Admin' ? (
+          <div className="flex items-center gap-1.5 bg-surface-container-low px-2.5 py-1.5 rounded-xl border border-surface-container shadow-2xs">
+            <span className="material-symbols-outlined text-[16px] text-secondary">admin_panel_settings</span>
+            <span className="font-label-sm text-[11px] text-on-surface-variant font-medium hidden lg:inline">Simulate Role:</span>
+            <select
+              aria-label="Select User Role to Simulate"
+              value={activeRole}
+              onChange={(e) => {
+                const newRole = e.target.value as ActiveRole;
+                setActiveRole(newRole);
+                if (!isScreenAllowed(newRole, currentScreen)) {
+                  onNavigate(ROLE_DEFINITIONS[newRole].defaultScreen);
+                }
+              }}
+              className="bg-transparent border-0 font-title-sm text-xs text-on-surface font-semibold cursor-pointer focus:outline-none"
+            >
+              {roles.map(r => (
+                <option key={r} value={r} className="bg-surface-container-lowest text-on-surface">
+                  {r}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1.5 rounded-xl text-amber-800 dark:text-amber-300 text-xs">
+            <span className="material-symbols-outlined text-[16px]">visibility</span>
+            <span className="font-semibold font-mono text-[11px] hidden sm:inline">
+              Simulating: {activeRole}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveRole('Owner / Admin');
+                onNavigate('dashboard');
+              }}
+              className="ml-1 px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[10px] transition-colors cursor-pointer shadow-2xs"
+            >
+              Exit Simulation
+            </button>
+          </div>
+        )}
 
         {/* Context-Aware Quick Action Menu */}
         <div className="relative" ref={quickActionRef}>
@@ -318,13 +397,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="flex items-center gap-space-sm pl-space-xs py-1 px-2 rounded-xl hover:bg-surface-container transition-colors cursor-pointer"
           >
             <Avatar
-              name="Elena Rostova"
+              name={currentPersona.name}
               size="sm"
-              src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80"
+              src={currentPersona.avatar}
             />
             <div className="hidden xl:flex flex-col text-left leading-tight">
               <span className="font-title-sm text-title-sm text-on-surface leading-tight flex items-center gap-1">
-                Elena Rostova
+                {currentPersona.name}
                 <span className="material-symbols-outlined text-[14px] text-on-surface-variant">expand_more</span>
               </span>
               <span className="font-label-sm text-[11px] text-on-surface-variant">{activeRole}</span>
@@ -336,14 +415,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               {/* Profile Card Header */}
               <div className="flex items-center gap-3 p-2 rounded-xl bg-surface-container-low/50 mb-3">
                 <Avatar
-                  name="Elena Rostova"
+                  name={currentPersona.name}
                   size="md"
-                  src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=100&auto=format&fit=crop&q=80"
+                  src={currentPersona.avatar}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-sm text-on-surface truncate">Elena Rostova</div>
-                  <div className="text-xs text-on-surface-variant truncate">elena.rostova@nexushr.io</div>
-                  <span className="inline-block mt-0.5 text-[10px] font-medium px-2 py-0.5 rounded-full bg-secondary/15 text-secondary font-mono">
+                  <div className="font-semibold text-sm text-on-surface truncate">{currentPersona.name}</div>
+                  <div className="text-xs text-on-surface-variant truncate">{currentPersona.email}</div>
+                  <div className="text-[10px] text-on-surface-variant/80 truncate mt-0.5">{currentPersona.title}</div>
+                  <span className="inline-block mt-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-secondary/15 text-secondary font-mono">
                     {activeRole}
                   </span>
                 </div>
@@ -378,35 +458,72 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               </div>
 
-              {/* Role Simulation / Switcher for Permission Testing */}
-              <div className="mb-3 px-1 border-t border-surface-container-low pt-2.5">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-2 flex items-center justify-between">
-                  <span>Simulate Role</span>
-                  <span className="text-[10px] text-on-surface-variant font-normal">Permissions</span>
+              {/* Role Simulation / Switcher: Owner/Admin only */}
+              {activeRole === 'Owner / Admin' ? (
+                <div className="mb-3 px-1 border-t border-surface-container-low pt-2.5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant mb-2 flex items-center justify-between">
+                    <span>Simulate Role</span>
+                    <span className="text-[10px] text-secondary font-semibold">Testing Sandbox</span>
+                  </div>
+                  <div className="space-y-1">
+                    {roles.map(r => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => {
+                          setActiveRole(r);
+                          if (!isScreenAllowed(r, currentScreen)) {
+                            onNavigate(ROLE_DEFINITIONS[r].defaultScreen);
+                          }
+                          setIsProfileMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+                          activeRole === r
+                            ? 'bg-secondary/10 text-secondary font-semibold'
+                            : 'text-on-surface-variant hover:bg-surface-container'
+                        }`}
+                      >
+                        <span>{r}</span>
+                        {activeRole === r && (
+                          <span className="material-symbols-outlined text-[14px]">check</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  {roles.map(r => (
-                    <button
-                      key={r}
-                      type="button"
-                      onClick={() => setActiveRole(r)}
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
-                        activeRole === r
-                          ? 'bg-secondary/10 text-secondary font-semibold'
-                          : 'text-on-surface-variant hover:bg-surface-container'
-                      }`}
-                    >
-                      <span>{r}</span>
-                      {activeRole === r && (
-                        <span className="material-symbols-outlined text-[14px]">check</span>
-                      )}
-                    </button>
-                  ))}
+              ) : (
+                <div className="mb-3 px-1 border-t border-surface-container-low pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveRole('Owner / Admin');
+                      onNavigate('dashboard');
+                      setIsProfileMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">logout</span>
+                    <span>Exit Role Simulation</span>
+                  </button>
                 </div>
-              </div>
+              )}
 
-              {/* Links */}
+              {/* Quick Links */}
               <div className="border-t border-surface-container-low pt-2 space-y-1">
+                {activeRole === 'Owner / Admin' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      onNavigate('users-roles');
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-secondary">admin_panel_settings</span>
+                    <span className="font-semibold text-secondary">Users, Roles & RBAC Matrix</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => {
@@ -418,17 +535,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span className="material-symbols-outlined text-[16px] text-on-surface-variant">person</span>
                   <span>My Employee Self-Service</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsProfileMenuOpen(false);
-                    onNavigate('audit-logs');
-                  }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px] text-on-surface-variant">security</span>
-                  <span>Security & Audit Logs</span>
-                </button>
+
+                {(activeRole === 'Owner / Admin' || activeRole === 'HR Admin' || activeRole === 'Payroll Admin') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileMenuOpen(false);
+                      onNavigate('audit-logs');
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-on-surface-variant">security</span>
+                    <span>Security & Audit Logs</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
